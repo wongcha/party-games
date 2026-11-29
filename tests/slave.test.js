@@ -63,6 +63,24 @@ test('must follow with the same count and higher cards', () => {
   assert.equal(s.players[s.turn].id, 'p2');
 });
 
+test('triple beats any single, four beats any pair (default), off when bombs is off', () => {
+  let s = fixed([['2S', '9H'], ['5C', '5D', '5H', 'KD'], ['7S', '7C', '7D', 'QD']]);
+  S.act(s, 'p0', { type: 'play', cards: ['2S'] });
+  S.act(s, 'p1', { type: 'play', cards: ['5C', '5D', '5H'] }); // ตองตัดเดี่ยว, even over a 2
+  throws(() => S.act(s, 'p2', { type: 'play', cards: ['QD'] }), 'sameCount');
+  S.act(s, 'p2', { type: 'play', cards: ['7S', '7C', '7D'] }); // higher triple follows
+  assert.ok(s.log.some((e) => e.k === 'cut'));
+  s = fixed([['9H', '9S', '3C'], ['4C', '4D', '4H', '4S', 'KD'], ['7S', 'QD']]);
+  S.act(s, 'p0', { type: 'play', cards: ['9H', '9S'] });
+  S.act(s, 'p1', { type: 'play', cards: ['4C', '4D', '4H', '4S'] }); // โฟร์ตัดคู่
+  s = fixed([['2S', '9H'], ['5C', '5D', '5H', 'KD'], ['7S', 'QD']], { bombs: false });
+  S.act(s, 'p0', { type: 'play', cards: ['2S'] });
+  throws(() => S.act(s, 'p1', { type: 'play', cards: ['5C', '5D', '5H'] }), 'sameCount');
+  s = fixed([['9H', '9S', '3C'], ['5C', '5D', '5H', 'KD'], ['7S', 'QD']]);
+  S.act(s, 'p0', { type: 'play', cards: ['9H', '9S'] });
+  throws(() => S.act(s, 'p1', { type: 'play', cards: ['5C', '5D', '5H'] }), 'sameCount'); // a triple doesn't beat a pair
+});
+
 test('passOut off: a passer may play again in the same trick', () => {
   const s = fixed([['5C', '8D', 'KD'], ['6C', '9C', 'AH'], ['7S', 'QC', 'QD']], { passOut: false });
   S.act(s, 'p0', { type: 'play', cards: ['5C'] });
@@ -199,7 +217,7 @@ function playGame(levels, opts = {}) {
 
 test('bot games finish with legal moves, every option combo', () => {
   const variants = [{}, { straights: true }, { passOut: false }, { suitsMatter: false }, { revolution: true, fourCuts2: true },
-    { noFinishOn2: true, kingFalls: true, sameRankSkip: true }, { exchange: 3 }, { exchange: 0, threeClubs: false },
+    { noFinishOn2: true, kingFalls: true, sameRankSkip: true }, { bombs: false }, { exchange: 3 }, { exchange: 0, threeClubs: false },
     { straights: true, revolution: true, noFinishOn2: true, passOut: false }];
   let fb = 0;
   for (let i = 0; i < 120; i++) {

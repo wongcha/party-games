@@ -35,6 +35,7 @@ export const DEFAULT_OPTIONS = {
   threeClubs: true,       // first round: 3♣ holder leads and must play it
   exchange: 2,            // cards the Slave gives the King (0 = no exchange)
   straights: false,       // ลงเรียง: 3+ cards in a row (no 2s) beat a lower run of the same length
+  bombs: true,            // ตองตัดเดี่ยว / โฟร์ตัดคู่: a triple beats any single, a four beats any pair
   fourCuts2: false,       // โฟร์ตัด 2: a four of a kind can beat a single 2
   revolution: false,      // สลับขั้ว: a four of a kind turns the ranking upside down
   noFinishOn2: false,     // ห้ามจบด้วย 2: going out with a 2 makes you the Slave
@@ -52,6 +53,7 @@ export const OPTIONS = [
   { key: 'passOut', label: 'o_passOut', choices: [true, false] },
   { key: 'threeClubs', label: 'o_threeClubs', choices: [true, false] },
   { key: 'straights', label: 'o_straights', choices: [false, true] },
+  { key: 'bombs', label: 'o_bombs', choices: [true, false] },
   { key: 'fourCuts2', label: 'o_fourCuts2', choices: [false, true] },
   { key: 'revolution', label: 'o_revolution', choices: [false, true] },
   { key: 'noFinishOn2', label: 'o_noFinishOn2', choices: [false, true] },
@@ -121,10 +123,18 @@ function strength(combo, opts, rev) {
   return opts.suitsMatter ? base + suitIdx(combo.top) : base;
 }
 
+// Special plays that beat a different kind of combo (house rules).
+export function cuts(combo, top, opts = DEFAULT_OPTIONS) {
+  if (opts.bombs && combo.type === 'triple' && top.type === 'single') return true;
+  if (opts.bombs && combo.type === 'quad' && top.type === 'pair') return true;
+  if (opts.fourCuts2 && combo.type === 'quad' && top.type === 'single' && rankOf(top.top) === '2') return true;
+  return false;
+}
+
 export function beats(combo, top, opts = DEFAULT_OPTIONS, rev = false) {
   if (!combo) return false;
   if (!top) return true;
-  if (opts.fourCuts2 && combo.type === 'quad' && top.type === 'single' && rankOf(top.top) === '2') return true;
+  if (cuts(combo, top, opts)) return true;
   if (combo.type !== top.type || combo.size !== top.size) return false;
   // without suits a strictly higher rank is needed (equal strength never beats)
   return strength(combo, opts, rev) > strength(top, opts, rev);
@@ -363,8 +373,8 @@ export function act(s, pid, a) {
   if (!combo) err(o.straights ? 'notComboRuns' : 'notCombo');
   if (s.mustPlay3C && !cards.includes('3C')) err('must3C');
   if (top) {
-    if (o.fourCuts2 && combo.type === 'quad' && top.combo.type === 'single' && rankOf(top.combo.top) === '2') {
-      // a four cuts a 2: allowed
+    if (cuts(combo, top.combo, o)) {
+      // a cut (triple on a single, four on a pair, four on a 2): allowed
     } else if (combo.type !== top.combo.type || combo.size !== top.combo.size) {
       err('sameCount', { n: top.combo.size, t: '@sl_c_' + top.combo.type }); // '@key' args are translated by the UI
     } else if (!beats(combo, top.combo, o, s.revolution)) {
@@ -381,6 +391,7 @@ export function act(s, pid, a) {
   st.cardsPlayed += cards.length;
   st.twos += cards.filter((c) => rankOf(c) === '2').length;
   s.log.push({ k: 'played', p: pid, cards: sortCards(cards), t: combo.type });
+  if (top && cuts(combo, top.combo, o) && combo.type !== top.combo.type) s.log.push({ k: 'cut', p: pid, t: combo.type, over: top.combo.type });
   if (combo.type === 'quad') {
     st.quads++;
     if (o.revolution) { s.revolution = !s.revolution; s.log.push({ k: s.revolution ? 'revolution' : 'revolutionBack', p: pid }); }
