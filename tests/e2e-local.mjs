@@ -9,6 +9,7 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const errors = [];
 const page = async (label) => {
   const p = await ctx.newPage();
+  await p.addInitScript(() => localStorage.removeItem('pg-name')); // tabs share localStorage here
   p.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   p.on('console', (m) => { if (m.type() === 'error') errors.push(`${label} console: ${m.text()}`); });
   return p;

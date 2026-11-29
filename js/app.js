@@ -15,8 +15,8 @@ function getPid() {
   return pid;
 }
 let pid = getPid();
-const getName = () => store.getItem('pg-name') || '';
-const setName = (n) => store.setItem('pg-name', n);
+const getName = () => store.getItem('pg-name') || localStorage.getItem('pg-name') || '';
+const setName = (n) => { store.setItem('pg-name', n); localStorage.setItem('pg-name', n); };
 
 function roomUrl(c) {
   const u = new URL(location.href);

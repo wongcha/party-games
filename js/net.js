@@ -112,5 +112,7 @@ function localJoin(code, h) {
 export const hostRoom = (code, h) => (useLocal ? localHost(code, h) : peerHost(code, h));
 export const joinRoom = (code, h) => (useLocal ? localJoin(code, h) : peerJoin(code, h));
 export const isLocal = useLocal;
-// In local test mode every tab is its own player, so keep ids per tab.
-export const store = useLocal ? sessionStorage : localStorage;
+// Each browser tab is its own player (and only the tab that created a room hosts it),
+// so player ids and host state live in sessionStorage, which survives reloads of that tab.
+// A player who closes the tab can take their seat back by rejoining with the same name.
+export const store = sessionStorage;
