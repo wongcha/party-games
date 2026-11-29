@@ -29,6 +29,7 @@ export function logText(e, names) {
   switch (e.k) {
     case 'played': return t('l_played', { p, cards: e.cards.map(pretty).join(' ') });
     case 'tribute': case 'gaveBack': return t('l_' + e.k, { p, to: n(e.to), n: e.n });
+    case 'cut': return t('l_cut', { p, t: comboName(e.t) });
     case 'trickWon': return t('l_trickWon', { p, lead: n(e.lead) });
     case 'roundOver': return t('l_roundOver', { p });
     default: return t('l_' + e.k, { ...e, p });
@@ -245,7 +246,7 @@ export function mount(el, ctx) {
     else if (v.turn !== me) prompt = t('pWaiting', { p: esc(names[v.turn]) });
     else {
       if (!v.top) prompt = v.mustPlay3C ? t('pLead3C') : v.opts.straights ? t('pLeadRuns') : t('pLead');
-      else prompt = plays.length ? t('pFollow', { t: comboName(v.top.type) }) : t('pCantBeat');
+      else prompt = plays.length ? t('pFollow', { t: comboName(v.top.type) }) + (v.opts.bombs && v.top.type === 'single' ? t('cutSingle') : v.opts.bombs && v.top.type === 'pair' ? t('cutPair') : '') : t('pCantBeat');
       const c = sel.size ? classify([...sel], v.opts) : null;
       const ok = c && beats(c, topCombo(), v.opts, v.revolution) && (!v.mustPlay3C || sel.has('3C'));
       actions = `
@@ -361,7 +362,8 @@ export function mount(el, ctx) {
     if (v.pile.length > p.pile.length) {
       const top = v.pile[v.pile.length - 1];
       anim.pile = true;
-      const big = top.cards.some((c) => rankOf(c) === '2') || top.type === 'quad';
+      const prevTop = p.pile[p.pile.length - 1];
+      const big = top.cards.some((c) => rankOf(c) === '2') || top.type === 'quad' || (prevTop && prevTop.type !== top.type);
       anim.slam = big;
       big ? ctx.sfx.slam() : ctx.sfx.play(top.cards.length);
       if (big && !reduced()) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }

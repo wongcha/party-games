@@ -30,7 +30,7 @@ function unbeatable(cards, s, pid) {
   if (!combo) return false;
   const pool = unseen(s, pid);
   if (!pool.length) return true;
-  const plays = allPlays(pool, s.opts).filter((p) => p.length === cards.length || (s.opts.fourCuts2 && p.length === 4));
+  const plays = allPlays(pool, s.opts).filter((p) => p.length >= cards.length);
   return !plays.some((p) => { const c = classify(p, s.opts); return c && beats(c, combo, s.opts, s.revolution); });
 }
 
@@ -78,6 +78,8 @@ export function botAction(s, pid, level = 'medium') {
   const scored = plays.map((p) => {
     let c = cost(p, hand, s, level);
     if (s.opts.noFinishOn2 && leavesOnlyTwos(hand, p)) c += 500;
+    // a triple/four used to cut a smaller combo is a strong card: save it unless needed
+    if (top && p.length !== top.cards.length) c += 45 + p.length * 10;
     // play 2s early when finishing on a 2 is banned
     if (s.opts.noFinishOn2 && p.every((x) => rankOf(x) === '2') && hand.length > p.length) c -= 50;
     return { p, c };
