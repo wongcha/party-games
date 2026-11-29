@@ -169,7 +169,7 @@ export function act(s, pid, a) {
     case 'collect': {
       if (s.phase !== 'draw') err('collectInsteadOfDraw');
       const idx = a.index;
-      if (!(idx >= 0 && idx < s.discard.length)) err('pickDiscard');
+      if (!Number.isInteger(idx) || idx < 0 || idx >= s.discard.length) err('pickDiscard');
       const target = s.discard[idx];
       const takenBy = s.discardBy.slice(idx);
       const others = s.discard.slice(idx + 1);

@@ -29,6 +29,7 @@ export class Host {
     this.status = saved?.status ?? 'lobby';
     this.state = saved?.state ?? null;
     this.conns = new Map(); // connId -> pid
+    this.secrets = saved?.secrets ?? {}; // pid -> private secret (never broadcast)
     this.players.forEach((p) => { p.connected = !!p.bot; });
     this.botTimer = null;
     this.transport = null;
@@ -43,7 +44,7 @@ export class Host {
     try {
       store.setItem(SAVE_KEY(this.code), JSON.stringify({
         savedAt: Date.now(), players: this.players.map(({ pid, name, seated, bot }) => ({ pid, name, seated, bot })),
-        gameId: this.gameId, status: this.status, state: this.state,
+        gameId: this.gameId, status: this.status, state: this.state, secrets: this.secrets,
       }));
     } catch {}
   }
@@ -137,10 +138,15 @@ export class Host {
     const err = (key, args = {}) => { const e = new Error(key); e.key = key; e.args = args; e.userError = true; throw e; };
     if (msg.t === 'hello') {
       const name = String(msg.name || 'Player').trim().slice(0, 16) || 'Player';
+      const sec = String(msg.secret || '');
+      if (!msg.pid || sec.length < 16) err('notYou');
+      if (msg.pid === this.hostPid && connId !== 'local') err('notYou');
       let p = this.players.find((x) => x.pid === msg.pid);
+      if (p && (p.bot || (this.secrets[p.pid] && this.secrets[p.pid] !== sec))) err('notYou');
       if (!p && this.status === 'playing') {
-        // someone whose phone lost its saved id: let them take back a disconnected seat by name
-        p = this.players.find((x) => !x.connected && x.seated && x.name.toLowerCase() === name.toLowerCase());
+        // someone whose tab lost its saved id: let them take back a disconnected seat by name
+        // (never the host's seat or a bot's)
+        p = this.players.find((x) => !x.connected && x.seated && !x.bot && x.pid !== this.hostPid && x.name.toLowerCase() === name.toLowerCase());
         if (p) this.sendTo(connId, { t: 'adopt', pid: p.pid });
       }
       if (!p) {
@@ -151,6 +157,7 @@ export class Host {
         p.name = this.uniqueName(name, p.pid);
       }
       p.connected = true;
+      this.secrets[p.pid] = sec;
       this.conns.set(connId, p.pid);
       this.broadcast();
       return;
@@ -190,6 +197,7 @@ export class Host {
         if (msg.pid === this.hostPid) err('cantRemoveSelf');
         if (this.status === 'playing' && this.players.find((x) => x.pid === msg.pid)?.seated) err('removeBetween');
         this.players = this.players.filter((x) => x.pid !== msg.pid);
+        delete this.secrets[msg.pid];
         for (const c of this.pidConns(msg.pid)) { this.sendTo(c, { t: 'kicked' }); this.conns.delete(c); }
         break;
       }

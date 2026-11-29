@@ -20,6 +20,13 @@ function getPid() {
   return pid;
 }
 let pid = getPid();
+// Private per-tab secret: proves to the host that this tab owns `pid`. Never shown to other players.
+function getSecret() {
+  let sec = store.getItem('pg-secret');
+  if (!sec) { sec = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''); store.setItem('pg-secret', sec); }
+  return sec;
+}
+const secret = getSecret();
 const getName = () => store.getItem('pg-name') || localStorage.getItem('pg-name') || '';
 const setName = (n) => { store.setItem('pg-name', n); localStorage.setItem('pg-name', n); };
 
@@ -228,7 +235,7 @@ async function startHost(saved) {
   if (!saved && flag?.gameId && GAMES[flag.gameId]) host.gameId = flag.gameId;
   host.localListener = onServer;
   send = (m) => host.handle('local', m);
-  host.handle('local', { t: 'hello', pid, name: getName() });
+  host.handle('local', { t: 'hello', pid, secret, name: getName() });
   let transport = null;
   for (let attempt = 0; attempt < 8 && !transport; attempt++) {
     try {
@@ -259,7 +266,7 @@ async function startHost(saved) {
 
 function startClient() {
   const conn = joinRoom(code, {
-    onOpen: () => conn.send({ t: 'hello', pid, name: getName() }),
+    onOpen: () => conn.send({ t: 'hello', pid, secret, name: getName() }),
     onMessage: onServer,
     onStatus: (s) => { if (connStatus !== 'kicked') { connStatus = s; render(); } },
   });

@@ -168,3 +168,11 @@ test('next round keeps totals and rotates starter', () => {
   assert.equal(n.turn, 1);
   assert.equal(n.totals.a, s.totals.a);
 });
+
+test('collect without a pile index is rejected with pickDiscard', () => {
+  const s = D.setup(P, {}, () => 0.5);
+  const pid = s.players[s.turn].id;
+  for (const index of [null, undefined, 0.5, '0', -1, 99]) {
+    assert.throws(() => D.act(s, pid, { type: 'collect', index, cards: [] }), { key: 'pickDiscard' });
+  }
+});
