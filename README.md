@@ -7,6 +7,8 @@ shares the 6-digit code or link, and friends join. No accounts, no server to pay
 - Dummy (ดัมมี่), 2–4 players, ดัมมี่ทุย rules, with Easy / Medium / Hard bots.
 - Slave (ไพ่สลาฟ), 3–8 players, common Thai rules (2 high, ♣<♦<♥<♠, 3♣ starts, King/Queen/Vice-slave/Slave,
   card exchange), house-rule options in the lobby, turn timer, Easy / Medium / Hard bots.
+- Pok Deng (ป๊อกเด้ง), 2–9 players, standard Thai rules (Pok 8/9, deng ×2/×3/×5, ตอง, เรียง, สามเหลือง,
+  third card), rotating dealer, chips only (no real money), Easy / Medium / Hard bots.
 
 Emoji reactions (👏😂😱…) float over the sender's seat in games that show the reaction bar.
 
@@ -41,6 +43,7 @@ node tests/e2e-local.mjs       # 3 players in tabs (needs Playwright and the ser
 node tests/e2e-bots.mjs        # host vs bots
 node tests/e2e-slave.mjs       # Slave: 2 tabs + 2 bots, 3 rounds with card exchange
 node tests/e2e-slave-timer.mjs # Slave: turn timer auto-play and host reload
+node tests/e2e-pokdeng.mjs     # Pok Deng: 2 tabs + bots, several rounds, timer and host reload
 ```
 
 ## Adding a game

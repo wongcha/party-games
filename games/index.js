@@ -6,6 +6,9 @@ import * as dummyBot from './dummy/bot.js';
 import * as slaveEngine from './slave/engine.js';
 import * as slaveUi from './slave/ui.js';
 import * as slaveBot from './slave/bot.js';
+import * as pokdengEngine from './pokdeng/engine.js';
+import * as pokdengUi from './pokdeng/ui.js';
+import * as pokdengBot from './pokdeng/bot.js';
 
 export const GAMES = {
   dummy: {
@@ -21,5 +24,12 @@ export const GAMES = {
     engine: slaveEngine, // also exports OPTIONS (lobby house rules) and pendingPlayers (exchange phase)
     ui: slaveUi,
     bot: slaveBot,
+  },
+  pokdeng: {
+    ...pokdengEngine.meta,
+    description: 'Thai two-card game for 2–9 (ป๊อกเด้ง). Beat the dealer with Pok 8/9 and deng multipliers. Chips only.',
+    engine: pokdengEngine,
+    ui: pokdengUi,
+    bot: pokdengBot,
   },
 };
