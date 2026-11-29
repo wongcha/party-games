@@ -126,6 +126,13 @@ const effects = {
     [[67, 0], [72, 0.15], [76, 0.3], [79, 0.45], [76, 0.65], [79, 0.8]].forEach(([n, at]) => tone(N(n), { at, dur: 0.25, type: 'square', vol: 0.07 }));
     [72, 76, 79, 84].forEach((n) => tone(N(n), { at: 0.95, dur: 1.1, type: 'triangle', vol: 0.12 }));
   },
+  // bluffing games (Cheat)
+  facedown: (n = 1) => { for (let i = 0; i < n; i++) noise({ at: i * 0.06, dur: 0.05, freq: 900 + i * 150, vol: 0.35, type: 'lowpass' }); },
+  siren: () => { for (let i = 0; i < 3; i++) { tone(N(81), { at: i * 0.22, dur: 0.11, type: 'square', vol: 0.07 }); tone(N(76), { at: i * 0.22 + 0.11, dur: 0.11, type: 'square', vol: 0.07 }); } },
+  drumroll: (secs = 1.2) => { const n = Math.floor(secs / 0.045); for (let i = 0; i < n; i++) noise({ at: i * 0.045, dur: 0.04, freq: 500 + (i % 2) * 120, vol: 0.12 + 0.25 * (i / n), q: 0.6, type: 'lowpass' }); },
+  flip: () => { noise({ dur: 0.05, freq: 3000, vol: 0.3 }); tone(N(79), { dur: 0.06, type: 'triangle', vol: 0.06 }); },
+  liar: () => { noise({ dur: 0.25, freq: 300, vol: 0.5, q: 0.4, type: 'lowpass' }); tone(110, { dur: 0.6, type: 'sawtooth', vol: 0.12 }); tone(116, { dur: 0.6, type: 'sawtooth', vol: 0.1 }); [62, 61, 60, 55].forEach((n, i) => tone(N(n), { at: 0.65 + i * 0.25, dur: i === 3 ? 0.6 : 0.22, type: 'triangle', vol: 0.12, slide: i === 3 ? -40 : 0 })); },
+  truth: () => { [76, 79, 84, 88].forEach((n, i) => tone(N(n), { at: i * 0.06, dur: 0.35, type: 'triangle', vol: 0.14 })); tone(N(96), { at: 0.3, dur: 0.6, vol: 0.06 }); },
   lose: () => [67, 63, 60].forEach((n, i) => tone(N(n), { at: i * 0.18, dur: 0.3, type: 'triangle', vol: 0.12 })),
 };
 
