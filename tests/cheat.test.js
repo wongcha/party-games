@@ -134,7 +134,7 @@ test('same mode: leader picks, others follow or pass, all pass sets the pile asi
 
 test('fours are discarded when the option is on', () => {
   const t = fixed([['AC', '9C', '9S'], ['2C', '9H', '9D'], ['3C', 'KD']], { quads: true });
-  t.need = 8;
+  t.need = 8; t.dead = 0; t.log = [];
   C.act(t, 'p0', { type: 'play', cards: ['9C', '9S'] });
   C.act(t, 'p1', { type: 'call' }); // truthful → p1 picks up 9C 9S and holds four 9s
   assert.deepEqual(t.hands.p1, ['2C']);
