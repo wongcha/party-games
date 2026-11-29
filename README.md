@@ -9,6 +9,8 @@ shares the 6-digit code or link, and friends join. No accounts, no server to pay
   card exchange), house-rule options in the lobby, turn timer, Easy / Medium / Hard bots.
 - Pok Deng (ป๊อกเด้ง), 2–9 players, standard Thai rules (Pok 8/9, deng ×2/×3/×5, ตอง, เรียง, สามเหลือง,
   third card), rotating dealer, chips only (no real money), Easy / Medium / Hard bots.
+- Draw & Guess (วาดภาพทายคำ), 2–12 players. One player draws on their phone/tablet, everyone else races to
+  type the word. Thai or English word lists, letter hints, timer, colours / sizes / eraser / undo. No bots.
 
 Emoji reactions (👏😂😱…) float over the sender's seat in games that show the reaction bar.
 
@@ -44,6 +46,7 @@ node tests/e2e-bots.mjs        # host vs bots
 node tests/e2e-slave.mjs       # Slave: 2 tabs + 2 bots, 3 rounds with card exchange
 node tests/e2e-slave-timer.mjs # Slave: turn timer auto-play and host reload
 node tests/e2e-pokdeng.mjs     # Pok Deng: 2 tabs + bots, several rounds, timer and host reload
+node tests/e2e-draw.mjs        # Draw & Guess: 3 tabs, live strokes, guesses, full game
 ```
 
 ## Adding a game
@@ -56,3 +59,6 @@ node tests/e2e-pokdeng.mjs     # Pok Deng: 2 tabs + bots, several rounds, timer 
    Engine extras the host understands: `OPTIONS` (+ `DEFAULT_OPTIONS`) shows a house-rules panel in the lobby;
    `pendingPlayers(state)` lists everyone the game waits on (simultaneous phases); `state.deadline`
    (ms timestamp) makes the host play `fallbackAction` for anyone still pending when it passes.
+   Games without bots can export `fallbackAction` from the engine instead.
+   `live(state, playerId, data)` handles small streamed messages (`ctx.live(data)` in the UI, e.g. drawing strokes):
+   it returns what to relay to everyone (`update`'s sibling `live(data)` in the UI receives it), without a full re-send.

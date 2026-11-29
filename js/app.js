@@ -134,6 +134,7 @@ function onServer(msg) {
   else if (msg.t === 'error') toast(msg.key ? t(msg.key, Object.fromEntries(Object.entries(msg.args ?? {}).map(([k, v]) => [k, k === 'c' ? cardName(v) : typeof v === 'string' && v[0] === '@' ? t(v.slice(1)) : v]))) : msg.msg);
   else if (msg.t === 'adopt') { pid = msg.pid; store.setItem('pg-pid', pid); }
   else if (msg.t === 'emote') showEmote(msg.pid, msg.e);
+  else if (msg.t === 'live') gameUi?.live?.(msg.data);
   else if (msg.t === 'kicked') { connStatus = 'kicked'; render(); }
 }
 
@@ -178,6 +179,7 @@ function render() {
     gameUi = { gameId: lastRoom.gameId, el, ...game.ui.mount(el, {
       act: (action) => send({ t: 'action', action }),
       emote: (e) => send({ t: 'emote', e }),
+      live: (data) => send({ t: 'live', data }),
       host: (type) => send({ t: type }),
       toast,
       sfx,
