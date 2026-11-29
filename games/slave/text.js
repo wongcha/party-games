@@ -11,7 +11,7 @@ const STR = {
     o_rounds: 'Rounds', rounds_0: 'No limit', o_turnTimer: 'Turn timer', turnTimer_0: 'Off', turnTimer_20: '20 s', turnTimer_30: '30 s', turnTimer_60: '60 s',
     o_exchange: 'Slave gives King', exchange_0: 'No exchange', exchange_1: '1 card', exchange_2: '2 cards', exchange_3: '3 cards',
     o_suitsMatter: 'Suits break ties (♣<♦<♥<♠)', o_passOut: 'Pass = out of the trick', o_threeClubs: 'First round: 3♣ leads',
-    o_straights: 'Runs (เรียง)', o_fourCuts2: 'Four beats a 2 (โฟร์ตัด 2)', o_revolution: 'Four flips the ranks (สลับขั้ว)',
+    o_straights: 'Runs (เรียง)', o_bombs: 'Triple beats a single, four beats a pair', o_fourCuts2: 'Four beats a 2 (โฟร์ตัด 2)', o_revolution: 'Four flips the ranks (สลับขั้ว)',
     o_noFinishOn2: 'No going out on a 2', o_sameRankSkip: 'Same rank skips next player', o_kingFalls: 'King falls if beaten out (คิงตกชั้น)',
     // titles
     t_king: 'King', t_queen: 'Queen', t_commoner: 'Commoner', t_viceSlave: 'Vice-slave', t_slave: 'Slave',
@@ -31,7 +31,7 @@ const STR = {
     playedBy: '{p} · {t}', pWatching: "You're watching. It's {p}'s turn.", pWaiting: 'Waiting for {p}…',
     pLead: '<b>Your lead!</b> Play any single, pair, triple or four.', pLeadRuns: '<b>Your lead!</b> Play any single, pair, triple, four or run.',
     pLead3C: '<b>You have 3♣, you start!</b> Your first play must include it.',
-    pFollow: '<b>Your turn.</b> Beat the {t} with a higher {t}, or pass.', pCantBeat: '<b>Your turn.</b> Nothing beats it. Pass.',
+    pFollow: '<b>Your turn.</b> Beat the {t} with a higher {t}, or pass.', cutSingle: ' (A triple also beats any single.)', cutPair: ' (A four also beats any pair.)', pCantBeat: '<b>Your turn.</b> Nothing beats it. Pass.',
     pOut: "You're out in place #{n} {e}. Watch the others fight it out!", pFouled: 'You went out on a 2: you are the Slave this round 😭',
     pKingFell: 'Someone went out before you: the King falls 😱',
     bPlay: 'Play', bPass: 'Pass', bHint: '💡 Hint', bGive: 'Give back', rules: 'Rules', log: 'Log', endGame: 'End game', sort: 'Sort',
@@ -51,7 +51,7 @@ const STR = {
     // log
     l_roundStart: 'Round {round} started.', l_leads: '{p} leads.', l_tribute: '{p} gave {to} their best {n} card(s).',
     l_gaveBack: '{p} gave {to} {n} card(s) back.', l_passed: '{p} passed.', l_played: '{p} played {cards}.',
-    l_trickWon: '{p} won the trick. {lead} leads.', l_skipped: '{p} was skipped (same rank)!', l_revolution: '{p} played a four: REVOLUTION! 3 is now high 🔄',
+    l_trickWon: '{p} won the trick. {lead} leads.', l_cut: '{p} cut it with a {t}! 💥', l_skipped: '{p} was skipped (same rank)!', l_revolution: '{p} played a four: REVOLUTION! 3 is now high 🔄',
     l_revolutionBack: '{p} flipped it back: 2 is high again 🔄', l_foul2: '{p} went out on a 2: straight to Slave! 😭',
     l_out: '{p} is out! Place #{place}', l_kingFell: '{p}, the King, falls to Slave! 😱', l_roundOver: 'Round over. {p} is the new King!',
     // hints
@@ -62,7 +62,7 @@ const STR = {
     o_rounds: 'จำนวนรอบ', rounds_0: 'ไม่จำกัด', o_turnTimer: 'เวลาต่อตา', turnTimer_0: 'ปิด', turnTimer_20: '20 วิ', turnTimer_30: '30 วิ', turnTimer_60: '60 วิ',
     o_exchange: 'สลาฟให้คิง', exchange_0: 'ไม่แลกไพ่', exchange_1: '1 ใบ', exchange_2: '2 ใบ', exchange_3: '3 ใบ',
     o_suitsMatter: 'นับดอก (จิก<ข้าวหลามตัด<โพแดง<โพดำ)', o_passOut: 'ผ่านแล้วผ่านเลย', o_threeClubs: 'รอบแรก 3 ดอกจิกเริ่ม',
-    o_straights: 'ลงเรียงได้', o_fourCuts2: 'โฟร์ตัด 2', o_revolution: 'สลับขั้ว (ลงโฟร์แล้วกลับลำดับ)',
+    o_straights: 'ลงเรียงได้', o_bombs: 'ตองตัดเดี่ยว โฟร์ตัดคู่', o_fourCuts2: 'โฟร์ตัด 2', o_revolution: 'สลับขั้ว (ลงโฟร์แล้วกลับลำดับ)',
     o_noFinishOn2: 'ห้ามจบด้วย 2', o_sameRankSkip: 'เลขซ้ำข้ามคน', o_kingFalls: 'คิงตกชั้น',
     t_king: 'คิง', t_queen: 'ควีน', t_commoner: 'ประชาชน', t_viceSlave: 'รองสลาฟ', t_slave: 'สลาฟ',
     c_single: 'เดี่ยว', c_pair: 'คู่', c_triple: 'ตอง', c_quad: 'โฟร์', c_straight: 'เรียง',
@@ -78,7 +78,7 @@ const STR = {
     playedBy: '{p} · {t}', pWatching: 'คุณกำลังดู ตอนนี้ตาของ {p}', pWaiting: 'รอ {p}…',
     pLead: '<b>ตาคุณเริ่ม!</b> ลงเดี่ยว คู่ ตอง หรือโฟร์ก็ได้', pLeadRuns: '<b>ตาคุณเริ่ม!</b> ลงเดี่ยว คู่ ตอง โฟร์ หรือเรียงก็ได้',
     pLead3C: '<b>คุณมี 3 ดอกจิก เริ่มก่อน!</b> ชุดแรกต้องมีใบนี้',
-    pFollow: '<b>ตาคุณ</b> ลง{t}ที่ใหญ่กว่า หรือผ่าน', pCantBeat: '<b>ตาคุณ</b> ไม่มีไพ่ที่ใหญ่กว่า ผ่านเลย',
+    pFollow: '<b>ตาคุณ</b> ลง{t}ที่ใหญ่กว่า หรือผ่าน', cutSingle: ' (ลงตองตัดเดี่ยวได้)', cutPair: ' (ลงโฟร์ตัดคู่ได้)', pCantBeat: '<b>ตาคุณ</b> ไม่มีไพ่ที่ใหญ่กว่า ผ่านเลย',
     pOut: 'คุณออกเป็นที่ {n} {e} ดูคนอื่นสู้กันต่อ!', pFouled: 'คุณจบด้วย 2: รอบนี้เป็นสลาฟ 😭',
     pKingFell: 'มีคนออกก่อนคุณ: คิงตกชั้น 😱',
     bPlay: 'ลง', bPass: 'ผ่าน', bHint: '💡 ช่วยเลือก', bGive: 'คืนไพ่', rules: 'กติกา', log: 'ประวัติ', endGame: 'จบเกม', sort: 'เรียงไพ่',
@@ -95,7 +95,7 @@ const STR = {
     aw_passes: '🙈 เจ้าแห่งการผ่าน', aw_quads: '💣 ลงโฟร์', awV: '{v} ครั้ง', awClimb: '+{v} อันดับ',
     l_roundStart: 'เริ่มรอบที่ {round}', l_leads: '{p} เริ่มก่อน', l_tribute: '{p} ให้ไพ่ดีที่สุด {n} ใบแก่ {to}',
     l_gaveBack: '{p} คืนไพ่ {n} ใบให้ {to}', l_passed: '{p} ผ่าน', l_played: '{p} ลง {cards}',
-    l_trickWon: '{p} ชนะกองนี้ {lead} เริ่มใหม่', l_skipped: '{p} ถูกข้าม (เลขซ้ำ)!', l_revolution: '{p} ลงโฟร์: สลับขั้ว! ตอนนี้ 3 ใหญ่สุด 🔄',
+    l_trickWon: '{p} ชนะกองนี้ {lead} เริ่มใหม่', l_cut: '{p} ตัดด้วย{t}! 💥', l_skipped: '{p} ถูกข้าม (เลขซ้ำ)!', l_revolution: '{p} ลงโฟร์: สลับขั้ว! ตอนนี้ 3 ใหญ่สุด 🔄',
     l_revolutionBack: '{p} สลับกลับ: 2 ใหญ่สุดอีกครั้ง 🔄', l_foul2: '{p} จบด้วย 2: เป็นสลาฟทันที! 😭',
     l_out: '{p} ออกแล้ว! ที่ {place}', l_kingFell: '{p} คิงตกชั้นเป็นสลาฟ! 😱', l_roundOver: 'จบรอบ {p} เป็นคิงคนใหม่!',
     hintTap: 'แตะไพ่เพื่อเลือก แล้วกดลง แตะไพ่เลขเดียวกันเพิ่มเพื่อลงคู่',
@@ -108,7 +108,7 @@ export const RULES = {
 <h2>How to play Slave (ไพ่สลาฟ)</h2>
 <p><b>Goal:</b> get rid of all your cards first. First out is the <b>King (คิง)</b>, then the <b>Queen (ควีน)</b> … second-last is the <b>Vice-slave (รองสลาฟ)</b> and last is the <b>Slave (สลาฟ)</b>.</p>
 <p><b>Card order:</b> 3 is lowest and <b>2 is highest</b>: 3 4 5 6 7 8 9 10 J Q K A 2. On the same rank the suit decides: ♣ &lt; ♦ &lt; ♥ &lt; ♠.</p>
-<p><b>Play:</b> the leader plays a single, a pair (คู่), a triple (ตอง) or a four (โฟร์). Going round, each player must play the <b>same number of cards</b> and higher, or <b>pass (ผ่าน)</b>. Once you pass you sit out until the trick is won. When everyone else has passed, the last player to play wins the trick and leads anything.</p>
+<p><b>Play:</b> the leader plays a single, a pair (คู่), a triple (ตอง) or a four (โฟร์). Going round, each player must play the <b>same number of cards</b> and higher, or <b>pass (ผ่าน)</b>. A <b>triple beats any single</b> and a <b>four beats any pair</b> (ตองตัดเดี่ยว, โฟร์ตัดคู่); after that, only a higher triple or four can follow. Once you pass you sit out until the trick is won. When everyone else has passed, the last player to play wins the trick and leads anything.</p>
 <p><b>First round:</b> whoever has 3♣ starts, and the first play must include it.</p>
 <p><b>Card exchange:</b> from round 2 the Slave gives their 2 best cards to the King, and the King gives back any 2 cards. The Vice-slave gives their best card to the Queen, who gives back any 1. Then the Slave leads.</p>
 <p><b>Points:</b> King gets the most points each round, Slave gets 0. Most points after the last round wins.</p>
@@ -117,7 +117,7 @@ export const RULES = {
 <h2>วิธีเล่นไพ่สลาฟ</h2>
 <p><b>เป้าหมาย:</b> ลงไพ่ให้หมดมือก่อนคนอื่น คนแรกที่หมดเป็น <b>คิง</b> ต่อด้วย <b>ควีน</b> … รองสุดท้ายเป็น <b>รองสลาฟ</b> และคนสุดท้ายเป็น <b>สลาฟ</b></p>
 <p><b>ลำดับไพ่:</b> 3 เล็กสุด <b>2 ใหญ่สุด</b>: 3 4 5 6 7 8 9 10 J Q K A 2 ถ้าเลขเท่ากันดูดอก: ดอกจิก &lt; ข้าวหลามตัด &lt; โพแดง &lt; โพดำ</p>
-<p><b>การเล่น:</b> คนเริ่มลงเดี่ยว คู่ ตอง หรือโฟร์ คนถัดไปต้องลง<b>จำนวนเท่ากัน</b>และใหญ่กว่า หรือ<b>ผ่าน</b> ผ่านแล้วผ่านเลยจนกว่าจะจบกอง เมื่อทุกคนผ่าน คนที่ลงล่าสุดชนะกองและเริ่มใหม่ลงอะไรก็ได้</p>
+<p><b>การเล่น:</b> คนเริ่มลงเดี่ยว คู่ ตอง หรือโฟร์ คนถัดไปต้องลง<b>จำนวนเท่ากัน</b>และใหญ่กว่า หรือ<b>ผ่าน</b> <b>ตองตัดเดี่ยวได้ และโฟร์ตัดคู่ได้</b> หลังจากนั้นต้องลงตองหรือโฟร์ที่ใหญ่กว่า ผ่านแล้วผ่านเลยจนกว่าจะจบกอง เมื่อทุกคนผ่าน คนที่ลงล่าสุดชนะกองและเริ่มใหม่ลงอะไรก็ได้</p>
 <p><b>รอบแรก:</b> คนที่มี 3 ดอกจิกเริ่มก่อน และชุดแรกต้องมีใบนี้</p>
 <p><b>แลกไพ่:</b> ตั้งแต่รอบที่ 2 สลาฟให้ไพ่ที่ดีที่สุด 2 ใบแก่คิง และคิงคืนไพ่ใบไหนก็ได้ 2 ใบ รองสลาฟให้ไพ่ที่ดีที่สุด 1 ใบแก่ควีน และควีนคืน 1 ใบ จากนั้นสลาฟเริ่มก่อน</p>
 <p><b>คะแนน:</b> คิงได้แต้มมากสุดในแต่ละรอบ สลาฟได้ 0 รวมแต้มมากสุดหลังรอบสุดท้ายชนะ</p>
