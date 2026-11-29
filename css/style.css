@@ -9,11 +9,14 @@
 html, body { margin: 0; min-height: 100%; }
 body {
   color: var(--ink); font: 16px/1.4 var(--font);
-  background: linear-gradient(135deg, #2b1055 0%, #5b247a 35%, #c2407d 70%, #ff9f43 100%) fixed;
-  background-size: 200% 200%; animation: bgshift 18s ease-in-out infinite;
-  -webkit-tap-highlight-color: transparent; overflow-x: hidden;
+  background: #2b1055; -webkit-tap-highlight-color: transparent; overflow-x: hidden;
 }
-body.in-game { background: radial-gradient(ellipse at center, #13875f 0%, var(--felt) 45%, var(--felt-dark) 100%) fixed; animation: none; }
+/* full-screen background layer (background-attachment: fixed is unreliable on iPhone/iPad) */
+body::before { content: ""; position: fixed; inset: 0; z-index: -2;
+  background: linear-gradient(135deg, #2b1055 0%, #5b247a 35%, #c2407d 70%, #ff9f43 100%);
+  background-size: 200% 200%; animation: bgshift 18s ease-in-out infinite; }
+body.in-game { background: var(--felt-dark); }
+body.in-game::before { background: radial-gradient(ellipse at center, #13875f 0%, var(--felt) 45%, var(--felt-dark) 100%); animation: none; }
 @keyframes bgshift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 a { color: var(--yellow); }
 h1, h2 { font-weight: 700; } h2 { font-size: 1.15rem; margin: 0 0 .6em; }
@@ -111,6 +114,7 @@ input:focus, select:focus { border-color: var(--yellow); box-shadow: 0 0 0 4px r
 /* ---------- cards ---------- */
 .card {
   position: relative; width: var(--cw); height: var(--ch); border-radius: 9px; flex: none; user-select: none; line-height: 1;
+  -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
   background: linear-gradient(160deg, #fff 0%, #fff 60%, #f1f3f5 100%); color: #1f1f1f; font-weight: 700;
   box-shadow: 0 3px 6px rgba(0,0,0,.35), inset 0 0 0 1px rgba(0,0,0,.08); transition: transform .15s cubic-bezier(.2,1.4,.4,1), box-shadow .15s;
 }
@@ -183,8 +187,19 @@ input:focus, select:focus { border-color: var(--yellow); box-shadow: 0 0 0 4px r
   .card .cr { font-size: .9rem; } .card .cs { font-size: .75rem; } .card .pip { font-size: 1.45rem; }
   .card.sm .cr { font-size: .68rem; } .card.sm .cs { font-size: .6rem; } .card.sm .pip { font-size: .95rem; }
   .d-owner-n { width: 100%; }
+  .d-players { flex-wrap: wrap; overflow: visible; }
+  .d-pl { flex: 1 1 calc(50% - 8px); min-width: 0; padding: 5px 8px; }
+  .d-round { padding-right: 0; }
+  .d-actions .btn { flex: 1; padding: 12px 8px; }
   .logo { font-size: 2.8rem; }
   .code-box .code span { width: 40px; height: 54px; font-size: 1.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 body.in-game .sound-ctl { top: auto; bottom: 12px; right: 12px; }
+body.in-game .dummy { padding-bottom: 64px; }
+@media (min-width: 768px) and (min-height: 700px) {
+  :root { --cw: 72px; --ch: 102px; --sw: 46px; --sh: 64px; }
+  .card .cr { font-size: 1.3rem; } .card .cs { font-size: 1.1rem; } .card .pip { font-size: 2.4rem; }
+  .card.sm .cr { font-size: .95rem; } .card.sm .cs { font-size: .85rem; } .card.sm .pip { font-size: 1.4rem; }
+  .d-prompt { font-size: 1.15rem; } .d-actions .btn { font-size: 1.1rem; padding: 12px 22px; }
+}
