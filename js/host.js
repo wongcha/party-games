@@ -3,6 +3,12 @@
 import { GAMES } from '../games/index.js';
 import { store } from './net.js';
 
+const BOT_NAMES = {
+  easy: ['Noodle', 'Mochi', 'Bubbles', 'Pudding', 'Kiwi'],
+  medium: ['Mango', 'Ziggy', 'Pepper', 'Coco', 'Biscuit'],
+  hard: ['Tiger', 'Shadow', 'Blaze', 'Viper', 'Ace'],
+};
+
 const SAVE_KEY = (code) => `pg-host-${code}`;
 const MAX_AGE = 24 * 3600 * 1000;
 
@@ -23,7 +29,8 @@ export class Host {
     this.status = saved?.status ?? 'lobby';
     this.state = saved?.state ?? null;
     this.conns = new Map(); // connId -> pid
-    this.players.forEach((p) => { p.connected = false; });
+    this.players.forEach((p) => { p.connected = !!p.bot; });
+    this.botTimer = null;
     this.transport = null;
     this.localListener = null; // (msg) => void  for the host's own UI
   }
@@ -35,7 +42,7 @@ export class Host {
   save() {
     try {
       store.setItem(SAVE_KEY(this.code), JSON.stringify({
-        savedAt: Date.now(), players: this.players.map(({ pid, name, seated }) => ({ pid, name, seated })),
+        savedAt: Date.now(), players: this.players.map(({ pid, name, seated, bot }) => ({ pid, name, seated, bot })),
         gameId: this.gameId, status: this.status, state: this.state,
       }));
     } catch {}
@@ -47,7 +54,7 @@ export class Host {
       hostPid: this.hostPid,
       gameId: this.gameId,
       status: this.status,
-      players: this.players.map(({ pid, name, connected, seated }) => ({ pid, name, connected, seated })),
+      players: this.players.map(({ pid, name, connected, seated, bot }) => ({ pid, name, connected, seated, bot })),
     };
   }
 
@@ -69,6 +76,31 @@ export class Host {
       this.sendTo(connId, { t: 'state', room, view });
     }
     this.save();
+    this.tickBots();
+  }
+
+  // If it's a bot's turn, make its next move after a short pause so people can follow.
+  tickBots() {
+    clearTimeout(this.botTimer);
+    const game = this.game;
+    if (this.status !== 'playing' || !this.state || !game.bot) return;
+    const turn = game.engine.currentPlayer(this.state);
+    const bot = this.players.find((p) => p.pid === turn && p.bot);
+    if (!bot) return;
+    const delay = this.state.phase === 'draw' ? 900 : 1100;
+    this.botTimer = setTimeout(() => {
+      if (game.engine.currentPlayer(this.state) !== bot.pid) return;
+      let copy = structuredClone(this.state);
+      try {
+        game.engine.act(copy, bot.pid, game.bot.botAction(copy, bot.pid, bot.bot));
+      } catch (e) {
+        if (!e.userError) console.error(e);
+        copy = structuredClone(this.state);
+        game.engine.act(copy, bot.pid, game.bot.fallbackAction(copy, bot.pid));
+      }
+      this.state = copy;
+      this.broadcast();
+    }, delay * (0.8 + Math.random() * 0.5));
   }
 
   leave(connId) {
@@ -132,6 +164,17 @@ export class Host {
         p.seated = !p.seated;
         break;
       }
+      case 'addBot': {
+        if (!isHost) err('Only the host can add bots');
+        if (this.status !== 'lobby') err('Add bots before starting');
+        if (!this.game.bot) err(`${this.game.name} has no bots yet`);
+        const level = this.game.bot.LEVELS[msg.level] ? msg.level : 'medium';
+        if (this.players.filter((x) => x.seated).length >= this.game.maxPlayers) err(`${this.game.name} is for at most ${this.game.maxPlayers} players`);
+        const taken = new Set(this.players.map((p) => p.name));
+        const name = BOT_NAMES[level].find((n) => !taken.has(n)) ?? 'Bot ' + (this.players.length + 1);
+        this.players.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 9), name, bot: level, seated: true, connected: true });
+        break;
+      }
       case 'kick': {
         if (!isHost) err('Only the host can do that');
         if (msg.pid === this.hostPid) err("You can't remove yourself");
@@ -166,7 +209,7 @@ export class Host {
         if (!isHost) err('Only the host can end the game');
         this.status = 'lobby';
         this.state = null;
-        this.players = this.players.filter((p) => p.connected || p.pid === this.hostPid);
+        this.players = this.players.filter((p) => p.connected || p.bot || p.pid === this.hostPid);
         break;
       }
       case 'action': {

@@ -3,7 +3,9 @@
 Play card and party games with friends in the browser. Kahoot-style: the host creates a room,
 shares the 6-digit code or link, and friends join. No accounts, no server to pay for.
 
-**Games:** Dummy (ดัมมี่), 2–4 players.
+**Games:** Dummy (ดัมมี่), 2–4 players, with Easy / Medium / Hard bots.
+
+Music and sound effects are generated in the browser (Web Audio), no audio files. Toggle them with the 🎵 / 🔊 buttons.
 
 ## How it works
 
@@ -28,7 +30,8 @@ Add `?local=1` to test in several tabs of one browser without internet
 
 ```sh
 npm test                       # Dummy rules engine
-node tests/e2e-local.mjs       # browser test (needs Playwright and the server above)
+node tests/e2e-local.mjs       # 3 players in tabs (needs Playwright and the server above)
+node tests/e2e-bots.mjs        # host vs bots
 ```
 
 ## Adding a game

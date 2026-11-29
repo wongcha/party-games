@@ -307,3 +307,5 @@ export function view(s, pid) {
 }
 
 export const meta = { id: 'dummy', name: 'Dummy (ดัมมี่)', minPlayers: 2, maxPlayers: 4 };
+
+export const currentPlayer = (s) => (s.phase === 'ended' ? null : s.players[s.turn].id);

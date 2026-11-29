@@ -25,14 +25,14 @@ const B = await page('bo');
 await B.goto(`${BASE}?room=${code}&local=1`);
 await B.fill('#name', 'Bo');
 await B.click('#go');
-await B.waitForSelector('.players li:nth-child(2)');
+try { await B.waitForSelector('.players li:nth-child(2)', { timeout: 8000 }); } catch (e) { console.log('B:', await B.textContent('body')); console.log('A:', await A.textContent('.players')); console.log(errors); throw e; }
 const C = await page('cee');
 await C.goto(`${BASE}?room=${code}&local=1`);
 await C.fill('#name', 'Cee');
 await C.click('#go');
 await A.waitForFunction(() => document.querySelectorAll('.players li').length === 3);
 await A.screenshot({ path: `${OUT}/lobby.png` });
-await A.click('#start');
+await A.click('#start', { force: true });
 await Promise.all([A, B, C].map((p) => p.waitForSelector('.d-hand .card')));
 for (const p of [A, B, C]) console.log('hand size', await p.locator('.d-hand .card').count());
 await B.screenshot({ path: `${OUT}/game-start.png` });

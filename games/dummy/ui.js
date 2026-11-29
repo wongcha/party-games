@@ -1,5 +1,6 @@
 // Dummy game screen. Receives the player's view from the host and sends actions.
 import { classifyMeld, cardValue, rankNum, SPETO } from './engine.js';
+import { avatar, confetti } from '../../js/fx.js';
 
 const SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
 const SUIT_ORDER = { S: 0, H: 1, C: 2, D: 3 };
@@ -10,7 +11,8 @@ function cardHtml(c, { cls = '', attrs = '', badge = '' } = {}) {
   const s = c.slice(-1);
   const red = s === 'H' || s === 'D';
   return `<div class="card ${red ? 'red' : 'black'} ${SPETO.includes(c) ? 'speto' : ''} ${cls}" ${attrs}>
-    <span class="cr">${r}</span><span class="cs">${SUIT_SYM[s]}</span>${badge}</div>`;
+    <span class="corner"><span class="cr">${r}</span><span class="cs">${SUIT_SYM[s]}</span></span>
+    <span class="pip">${SUIT_SYM[s]}</span>${SPETO.includes(c) ? '<span class="star">★</span>' : ''}${badge}</div>`;
 }
 const pretty = (c) => c.slice(0, -1) + SUIT_SYM[c.slice(-1)];
 const prettyLog = (line) => line.replace(/\b(10|[2-9AJQK])([SHDC])\b/g, (_, r, s) => r + SUIT_SYM[s]);
@@ -50,6 +52,11 @@ export function mount(el, ctx) {
   let lastTurnKey = '';
   let showLog = false;
   let resultHidden = false;
+  let prevHand = null; // cards in hand last render, to animate new ones
+  let prevDiscardLen = 0;
+  let prevMeldIds = new Set();
+  let animate = { hand: new Set(), discardTop: false, melds: new Set() };
+  let roomPlayers = {};
 
   el.innerHTML = `<div class="dummy">
     <div class="d-top"></div>
@@ -137,11 +144,18 @@ export function mount(el, ctx) {
     // top: players and scores
     q('.d-top').innerHTML = `
       <div class="d-round">Round ${v.round} · Stock <b>${v.stock}</b></div>
-      <div class="d-players">${v.players.map((p) => `
-        <div class="d-pl ${p.turn && v.phase !== 'ended' ? 'turn' : ''} ${p.id === me ? 'me' : ''}">
-          <div class="n">${esc(p.name)}${p.id === me ? ' (you)' : ''}</div>
-          <div class="s">${p.total} pts · ${p.cards} 🂠</div>
-        </div>`).join('')}</div>`;
+      <div class="d-players">${v.players.map((p) => {
+        const rp = roomPlayers[p.id] ?? { pid: p.id };
+        const turn = p.turn && v.phase !== 'ended';
+        return `
+        <div class="d-pl ${turn ? 'turn' : ''} ${p.id === me ? 'me' : ''} ${rp.connected === false ? 'offline' : ''}">
+          ${avatar(rp, 'sm')}
+          <div class="d-pl-txt">
+            <div class="n">${esc(p.name)}${p.id === me ? ' (you)' : ''}</div>
+            <div class="s"><b>${p.total}</b> pts · ${p.cards}🂠${turn && rp.bot ? ' <span class="thinking">thinking<span class="dots"><i>.</i><i>.</i><i>.</i></span></span>' : ''}</div>
+          </div>
+        </div>`;
+      }).join('')}</div>`;
 
     // table: melds by owner, then discard pile
     const byOwner = v.players.map((p) => ({ p, melds: v.melds.filter((m) => m.owner === p.id) }));
@@ -151,7 +165,7 @@ export function mount(el, ctx) {
         ${v.melds.length === 0 ? '<span class="muted small">No melds on the table yet</span>' : byOwner.filter(({ melds }) => melds.length).map(({ p, melds }) => `
           <div class="d-owner"><span class="d-owner-n">${esc(p.name)}</span>
             ${melds.length ? melds.map((m) => `
-              <div class="meld ${selMeld === m.id ? 'sel' : ''} ${canPickMeld ? 'pickable' : ''}" data-meld="${m.id}">
+              <div class="meld ${selMeld === m.id ? 'sel' : ''} ${canPickMeld ? 'pickable' : ''} ${animate.melds.has(m.id) ? 'pop-in' : ''}" data-meld="${m.id}">
                 ${m.cards.map((x) => cardHtml(x.c, { cls: 'sm' + (x.by !== m.owner ? ' laid' : ''), attrs: x.by !== m.owner ? `title="laid off by ${esc(names[x.by] ?? '')}"` : '' })).join('')}
               </div>`).join('') : ''}
           </div>`).join('')}
@@ -163,6 +177,7 @@ export function mount(el, ctx) {
             let cls = 'sm';
             if (selDiscard != null && i >= selDiscard) cls += i === selDiscard ? ' sel' : ' taken';
             if (myTurn() && v.phase === 'draw') cls += ' pickable';
+            if (animate.discardTop && i === v.discard.length - 1) cls += ' fly-in';
             return cardHtml(c, { cls, attrs: `data-discard="${i}"`, badge: c === v.head ? '<span class="head">หัว</span>' : '' });
           }).join('') : '<span class="muted small">discard pile is empty</span>'}
         </div>
@@ -205,7 +220,12 @@ export function mount(el, ctx) {
 
     // hand
     q('.d-handinfo').innerHTML = v.hand ? `Your hand (${hand.length}) · ${hand.reduce((t, c) => t + cardValue(c, v.opts), 0)} pts at risk` : '';
-    q('.d-hand').innerHTML = sortHand(hand).map((c) => cardHtml(c, { cls: sel.has(c) ? 'sel' : '', attrs: `data-hand="${c}"` })).join('');
+    let k = 0;
+    q('.d-hand').innerHTML = sortHand(hand).map((c) => {
+      const isNew = animate.hand.has(c);
+      return cardHtml(c, { cls: (sel.has(c) ? 'sel' : '') + (isNew ? ' deal-in' : ''), attrs: `data-hand="${c}"${isNew ? ` style="--k:${k++}"` : ''}` });
+    }).join('');
+    animate = { hand: new Set(), discardTop: false, melds: new Set() };
     q('.d-hostmenu').innerHTML = isHost ? '<button class="btn small danger" data-x="end">End game</button>' : '';
 
     // log
@@ -218,11 +238,12 @@ export function mount(el, ctx) {
     if (v.result && !resultHidden) {
       const rows = v.result.rows.slice().sort((a, b) => b.grandTotal - a.grandTotal);
       openModal(`
-        <h2>${v.result.knocker ? `${esc(names[v.result.knocker])} knocked! 🎉` : 'Round over'}</h2>
+        <div class="trophy">${v.result.knocker === me ? '🏆' : v.result.knocker ? '💥' : '🃏'}</div>
+        <h2 class="center">${v.result.knocker ? `${esc(names[v.result.knocker])} knocked!` : 'Round over'}</h2>
         <table class="score">
           <tr><th>Player</th><th>Table</th><th>Hand</th><th>Bonus</th><th>Round</th><th>Total</th></tr>
-          ${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>+${r.melded}</td><td>${r.inHand}</td><td>${r.bonus >= 0 ? '+' : ''}${r.bonus}</td><td><b>${r.total}</b></td><td><b>${r.grandTotal}</b></td></tr>
-            ${r.bonuses.length ? `<tr class="b"><td colspan="6">${r.bonuses.map((b) => `${esc(b.label)} ${b.points > 0 ? '+' : ''}${b.points}`).join(' · ')}</td></tr>` : ''}
+          ${rows.map((r, i) => `<tr class="${i === 0 ? 'lead' : ''}"><td>${i === 0 ? '👑 ' : ''}${esc(r.name)}</td><td>+${r.melded}</td><td>${r.inHand}</td><td>${r.bonus >= 0 ? '+' : ''}${r.bonus}</td><td><b>${r.total}</b></td><td><b>${r.grandTotal}</b></td></tr>
+            ${r.bonuses.length ? `<tr class="b"><td colspan="6">${r.bonuses.map((b) => `${esc(prettyLog(b.label))} ${b.points > 0 ? '+' : ''}${b.points}`).join(' · ')}</td></tr>` : ''}
             ${r.hand.length ? `<tr class="b"><td colspan="6">Left in hand: ${r.hand.map(pretty).join(' ')}</td></tr>` : ''}`).join('')}
         </table>
         <div class="row center">
@@ -239,6 +260,33 @@ export function mount(el, ctx) {
 
   return {
     update(v, r, info) {
+      roomPlayers = Object.fromEntries(r.players.map((p) => [p.pid, p]));
+      const prev = view;
+      const sameRound = prev && prev.round === v.round;
+      const hand = v.hand ?? [];
+      if (!sameRound) {
+        animate.hand = new Set(hand);
+        ctx.sfx.deal(8);
+      } else {
+        animate.hand = new Set(hand.filter((c) => !prevHand?.includes(c)));
+        const prevCards = prev.melds.reduce((t, m) => t + m.cards.length, 0);
+        const nowCards = v.melds.reduce((t, m) => t + m.cards.length, 0);
+        const newMelds = v.melds.filter((m) => !prevMeldIds.has(m.id));
+        newMelds.forEach((m) => animate.melds.add(m.id));
+        if (v.discard.length < prev.discard.length) ctx.sfx.collect();
+        else if (newMelds.length) ctx.sfx.meld();
+        else if (nowCards > prevCards) ctx.sfx.layoff();
+        else if (v.discard.length > prev.discard.length) { ctx.sfx.discard(); animate.discardTop = true; }
+        else if (v.stock < prev.stock) ctx.sfx.draw();
+        if (!prev.result && v.result) {
+          const top = v.result.rows.slice().sort((a, b) => b.total - a.total)[0];
+          if (v.result.knocker) ctx.sfx.knock(); else ctx.sfx.lose();
+          if (v.result.knocker === info.pid || top.id === info.pid) setTimeout(() => confetti(), 150);
+        }
+        if (v.turn === info.pid && v.phase === 'draw' && (prev.turn !== info.pid || prev.phase !== 'draw') && !v.result) setTimeout(() => ctx.sfx.turn(), 250);
+      }
+      prevHand = hand.slice();
+      prevMeldIds = new Set(v.melds.map((m) => m.id));
       const turnKey = `${v.round}:${v.turn}:${v.phase}`;
       if (turnKey !== lastTurnKey) {
         if (!v.result) resultHidden = false;
