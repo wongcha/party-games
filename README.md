@@ -1,0 +1,39 @@
+# Party Games
+
+Play card and party games with friends in the browser. Kahoot-style: the host creates a room,
+shares the 6-digit code or link, and friends join. No accounts, no server to pay for.
+
+**Games:** Dummy (ดัมมี่), 2–4 players.
+
+## How it works
+
+- Static site (HTML/CSS/JS, no build step), hosted free on GitHub Pages.
+- The host's browser runs the room and the game rules. Players connect to it directly
+  with WebRTC via [PeerJS](https://peerjs.com) and its free public signalling server.
+  Each player only receives their own hand.
+- The host must keep the tab open. If the host reloads, the room and game are restored
+  from the browser's storage and players reconnect automatically.
+
+## Run locally
+
+```sh
+python3 -m http.server 8080
+# open http://localhost:8080/
+```
+
+Add `?local=1` to test in several tabs of one browser without internet
+(tabs talk over BroadcastChannel).
+
+## Tests
+
+```sh
+npm test                       # Dummy rules engine
+node tests/e2e-local.mjs       # browser test (needs Playwright and the server above)
+```
+
+## Adding a game
+
+1. `games/<id>/engine.js`: export `meta`, `setup(players, options)`, `act(state, playerId, action)`
+   (throw an Error with `userError = true` for illegal moves), `view(state, playerId)`, `nextRound(state)`.
+2. `games/<id>/ui.js`: export `mount(element, ctx)` returning `{ update(view, room, info) }`.
+3. Register it in `games/index.js`.
