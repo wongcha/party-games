@@ -111,9 +111,20 @@ export class Host {
     } catch (e) {
       if (!e.userError) console.error(e);
       copy = structuredClone(this.state);
-      game.engine.act(copy, pid, game.bot.fallbackAction(copy, pid));
+      game.engine.act(copy, pid, this.fallback(copy, pid));
     }
     this.state = copy;
+  }
+
+  // The safe move for a player who ran out of time: from the bot, or from the engine for games without bots.
+  fallback(state, pid) {
+    return (this.game.bot?.fallbackAction ?? this.game.engine.fallbackAction)(state, pid);
+  }
+
+  // Save at most every 1.5 s (for frequent small changes such as streamed drawing).
+  saveSoon() {
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => { this.saveTimer = null; this.save(); }, 1500);
   }
 
   // If a bot is up, make its next move after a short pause so people can follow.
@@ -122,9 +133,9 @@ export class Host {
     clearTimeout(this.botTimer);
     clearTimeout(this.deadlineTimer);
     const game = this.game;
-    if (this.status !== 'playing' || !this.state || !game.bot) return;
+    if (this.status !== 'playing' || !this.state || !(game.bot || game.engine.fallbackAction)) return;
     const pending = this.pending();
-    const bot = this.players.find((p) => p.bot && pending.includes(p.pid));
+    const bot = game.bot && this.players.find((p) => p.bot && pending.includes(p.pid));
     if (bot) {
       const delay = game.bot.delay?.(this.state, bot.pid) ?? (this.state.phase === 'draw' ? 900 : 1100);
       this.botTimer = setTimeout(() => {
@@ -139,7 +150,7 @@ export class Host {
         if (this.state?.deadline !== dl) return;
         for (const pid of this.pending()) {
           if (this.players.find((p) => p.pid === pid)?.bot) continue;
-          this.autoAct(pid, (copy) => game.bot.fallbackAction(copy, pid));
+          this.autoAct(pid, (copy) => this.fallback(copy, pid));
           if (this.state.deadline !== dl) break;
         }
         this.broadcast();
@@ -291,6 +302,15 @@ export class Host {
         this.state = null;
         this.players = this.players.filter((p) => p.connected || p.bot || p.pid === this.hostPid);
         break;
+      }
+      case 'live': { // small streamed updates (e.g. drawing strokes): relayed as-is, no full broadcast
+        if (this.status !== 'playing' || !this.game.engine.live) return;
+        const out = this.game.engine.live(this.state, pid, msg.data);
+        if (!out) return;
+        const m = { t: 'live', data: out };
+        for (const c of this.conns.keys()) this.sendTo(c, m);
+        this.saveSoon();
+        return;
       }
       case 'action': {
         if (this.status !== 'playing') err('noGame');

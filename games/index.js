@@ -9,6 +9,8 @@ import * as slaveBot from './slave/bot.js';
 import * as pokdengEngine from './pokdeng/engine.js';
 import * as pokdengUi from './pokdeng/ui.js';
 import * as pokdengBot from './pokdeng/bot.js';
+import * as drawEngine from './draw/engine.js';
+import * as drawUi from './draw/ui.js';
 
 export const GAMES = {
   dummy: {
@@ -31,5 +33,11 @@ export const GAMES = {
     engine: pokdengEngine,
     ui: pokdengUi,
     bot: pokdengBot,
+  },
+  draw: {
+    ...drawEngine.meta,
+    description: 'Draw & guess for 2–12. One player draws a word, everyone races to type the answer.',
+    engine: drawEngine, // no bots; timers use engine.fallbackAction, strokes stream through engine.live
+    ui: drawUi,
   },
 };
