@@ -40,6 +40,7 @@ export function mount(el, ctx) {
   let sel = new Set(); // selected hand cards
   let selDiscard = null; // index
   let selMeld = null; // id
+  let selPile = new Set(); // cards above the collected one, chosen to meld with it
   let sortMode = localStorage.getItem('dummy-sort') || 'suit';
   let lastTurnKey = '';
   let showLog = false;
@@ -74,7 +75,14 @@ export function mount(el, ctx) {
       sel.has(c) ? sel.delete(c) : sel.add(c);
     } else if (tg.dataset.discard != null) {
       const i = +tg.dataset.discard;
-      selDiscard = selDiscard === i ? null : i;
+      if (selDiscard != null && i > selDiscard) {
+        // a card that comes along with the collected one: use it in the meld
+        const c = view.discard[i];
+        selPile.has(c) ? selPile.delete(c) : selPile.add(c);
+      } else {
+        selDiscard = selDiscard === i ? null : i;
+        selPile.clear();
+      }
     } else if (tg.dataset.meld) {
       const id = +tg.dataset.meld;
       selMeld = selMeld === id ? null : id;
@@ -107,12 +115,12 @@ export function mount(el, ctx) {
     const cards = [...sel];
     let a;
     if (kind === 'draw') a = { type: 'draw' };
-    if (kind === 'collect') a = selMeld != null && cards.length === 0 ? { type: 'collect', index: selDiscard, meldId: selMeld } : { type: 'collect', index: selDiscard, cards };
+    if (kind === 'collect') a = selMeld != null && cards.length === 0 && selPile.size === 0 ? { type: 'collect', index: selDiscard, meldId: selMeld } : { type: 'collect', index: selDiscard, cards: [...selPile, ...cards] };
     if (kind === 'meld') a = { type: 'meld', cards };
     if (kind === 'layoff') a = { type: 'layoff', card: cards[0], meldId: selMeld };
     if (kind === 'discard') a = { type: 'discard', card: cards[0] };
     if (!a) return;
-    sel.clear(); selDiscard = null; selMeld = null;
+    sel.clear(); selDiscard = null; selMeld = null; selPile.clear();
     ctx.act(a);
   }
 
@@ -131,6 +139,8 @@ export function mount(el, ctx) {
     const hand = v.hand ?? [];
     sel = new Set([...sel].filter((c) => hand.includes(c)));
     if (selDiscard != null && selDiscard >= v.discard.length) selDiscard = null;
+    if (selDiscard == null) selPile.clear();
+    selPile = new Set([...selPile].filter((c) => v.discard.indexOf(c) > selDiscard));
     if (selMeld != null && !v.melds.some((m) => m.id === selMeld)) selMeld = null;
 
     // top: players and scores
@@ -181,7 +191,7 @@ export function mount(el, ctx) {
         <div class="discard">
           ${v.discard.length ? v.discard.map((c, i) => {
             let cls = 'sm';
-            if (selDiscard != null && i >= selDiscard) cls += i === selDiscard ? ' sel' : ' taken';
+            if (selDiscard != null && i >= selDiscard) cls += i === selDiscard ? ' sel' : selPile.has(c) ? ' sel pile-pick' : ' taken';
             if (myTurn() && v.phase === 'draw') cls += ' pickable';
             if (animate.discardTop && i === v.discard.length - 1) cls += ' fly-in';
             return cardHtml(c, { cls, attrs: `data-discard="${i}"`, badge: c === v.head ? '<span class="head">หัว</span>' : '' });
@@ -208,7 +218,8 @@ export function mount(el, ctx) {
         const extra = v.discard.length - 1 - selDiscard;
         prompt = t('pCollect', { c: pretty(target), extra: extra ? t('pCollectExtra', { n: extra }) : '', orLay: born ? t('pOrLay') : '' });
       }
-      const canCollect = selDiscard != null && ((n >= 2 && classifyMeld([v.discard[selDiscard], ...sel], v.opts)) || (n === 0 && selMeld != null && born));
+      const withCards = [...selPile, ...sel];
+      const canCollect = selDiscard != null && ((withCards.length >= 2 && classifyMeld([v.discard[selDiscard], ...withCards], v.opts)) || (withCards.length === 0 && selMeld != null && born));
       actions = `
         <button class="btn primary" data-act="draw">${v.stock ? t('bDraw') : t('bEnd')}</button>
         <button class="btn primary" data-act="collect" ${canCollect ? '' : 'disabled'}>${t('bCollect')}</button>`;
@@ -303,7 +314,7 @@ export function mount(el, ctx) {
       if (turnKey !== lastTurnKey) {
         if (!v.result) resultHidden = false;
         if (lastTurnKey && v.turn === info.pid && v.phase === 'draw' && navigator.vibrate) navigator.vibrate(80);
-        selDiscard = null; selMeld = null;
+        selDiscard = null; selMeld = null; selPile.clear();
         lastTurnKey = turnKey;
       }
       view = v; room = r; me = info.pid; isHost = info.isHost;

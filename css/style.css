@@ -224,3 +224,4 @@ body.in-game .sound-ctl button.lang { font-size: .7rem; }
 .d-ticker .latest { color: #fff; font-weight: 600; font-size: .9rem; animation: popin .35s ease both; }
 .mult { color: var(--yellow); font-weight: 700; margin: 0; }
 .sound-ctl button.lang { font-size: .8rem; font-weight: 700; font-family: var(--font); }
+.card.pile-pick { transform: translateY(-8px); }

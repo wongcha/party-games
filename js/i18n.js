@@ -55,7 +55,7 @@ const D = {
     layoffs: 'ฝาก', layoffOn: 'on {p}', laidBy: 'laid off by {p}',
     pRoundOver: 'Round over.', pWatching: "You're watching. It's {p}'s turn.", pWaiting: 'Waiting for {p}…',
     pDraw: '<b>Your turn.</b> Draw from the stock, or tap a discard card to collect it.',
-    pCollect: 'Collect <b>{c}</b>{extra}: pick 2+ cards from your hand to meld with it{orLay}.',
+    pCollect: 'Collect <b>{c}</b>{extra}: pick 2+ cards to meld with it, from your hand or from the cards above it in the pile{orLay}.',
     pCollectExtra: ' (and the {n} card(s) above it)', pOrLay: ', or tap a meld to lay it off',
     pPlay: '<b>Your turn.</b> Meld or lay off if you can, then discard one card.',
     pPlayNotBorn: '<b>Your turn.</b> Meld if you can (you need a meld before you can lay off), then discard one card.',
@@ -114,7 +114,7 @@ const D = {
     layoffs: 'ฝาก', layoffOn: 'ที่ {p}', laidBy: '{p} ฝาก',
     pRoundOver: 'จบตาแล้ว', pWatching: 'คุณกำลังดู ตอนนี้ตาของ {p}', pWaiting: 'รอ {p}…',
     pDraw: '<b>ตาคุณ</b> จั่วจากกอง หรือแตะไพ่ในกองทิ้งเพื่อเก็บ',
-    pCollect: 'เก็บ <b>{c}</b>{extra}: เลือกไพ่ในมือ 2 ใบขึ้นไปเพื่อลงคู่กัน{orLay}',
+    pCollect: 'เก็บ <b>{c}</b>{extra}: เลือกไพ่ 2 ใบขึ้นไปเพื่อลงคู่กัน จากในมือหรือจากไพ่ที่อยู่ด้านบนในกองทิ้ง{orLay}',
     pCollectExtra: ' (พร้อมไพ่ที่อยู่ด้านบนอีก {n} ใบ)', pOrLay: ' หรือแตะชุดบนโต๊ะเพื่อฝาก',
     pPlay: '<b>ตาคุณ</b> ลงหรือฝากไพ่ถ้าทำได้ แล้วทิ้ง 1 ใบ',
     pPlayNotBorn: '<b>ตาคุณ</b> ลงไพ่ถ้าทำได้ (ต้องเกิดก่อนจึงจะฝากได้) แล้วทิ้ง 1 ใบ',
@@ -151,7 +151,7 @@ export const RULES = {
 <p><b>Melds:</b> a set of 3–4 cards of the same rank (ตอง), or 3+ cards in a row of one suit (เรียง). A is the top card: Q-K-A is fine, A-2-3 and K-A-2 are not.</p>
 <p><b>Your turn:</b></p>
 <ol>
-<li><b>Draw (จั่ว)</b> from the stock, <b>or collect (เก็บ)</b> any card from the discard pile. You take that card and every card above it, and the card you picked must go on the table at once in a meld with 2+ cards from your hand. Once you have melded, you can also collect a card to lay it off.</li>
+<li><b>Draw (จั่ว)</b> from the stock, <b>or collect (เก็บ)</b> any card from the discard pile. You take that card and every card above it, and the card you picked must go on the table at once in a meld with 2+ other cards (from your hand or from the cards you picked up with it). Once you have melded, you can also collect a card to lay it off.</li>
 <li><b>Meld (ลง)</b> more cards. After your first meld (<b>เกิด</b>) you may also <b>lay off (ฝาก)</b> single cards onto any meld on the table. Laid-off cards score for you.</li>
 <li><b>Discard (ทิ้ง)</b> one card. If it's your last card you <b>knock (น็อค)</b>, and the round ends.</li>
 </ol>
@@ -174,7 +174,7 @@ export const RULES = {
 <p><b>การลงไพ่:</b> ตอง (ไพ่เลขเดียวกัน 3–4 ใบ) หรือเรียง (ดอกเดียวกันเรียงกัน 3 ใบขึ้นไป) A เป็นไพ่สูงสุด ต่อ Q-K-A ได้ แต่ A-2-3 และ K-A-2 ไม่ได้</p>
 <p><b>ในตาของคุณ:</b></p>
 <ol>
-<li><b>จั่ว</b> 1 ใบจากกอง <b>หรือเก็บ</b> ไพ่ใบไหนก็ได้ในกองทิ้ง โดยต้องเอาไพ่ที่อยู่ด้านบนทั้งหมดมาด้วย และไพ่ที่เก็บต้องลงทันทีคู่กับไพ่ในมืออย่างน้อย 2 ใบ ถ้าเกิดแล้วจะเก็บมาฝากก็ได้</li>
+<li><b>จั่ว</b> 1 ใบจากกอง <b>หรือเก็บ</b> ไพ่ใบไหนก็ได้ในกองทิ้ง โดยต้องเอาไพ่ที่อยู่ด้านบนทั้งหมดมาด้วย และไพ่ที่เก็บต้องลงทันทีคู่กับไพ่อีกอย่างน้อย 2 ใบ (จากในมือหรือจากไพ่ที่เก็บขึ้นมาด้วย) ถ้าเกิดแล้วจะเก็บมาฝากก็ได้</li>
 <li><b>ลง</b> ไพ่เพิ่มได้ เมื่อ<b>เกิด</b>แล้ว (ลงไพ่ครั้งแรก) จึงจะ<b>ฝาก</b>ไพ่ทีละใบที่ชุดไหนบนโต๊ะก็ได้ ไพ่ที่ฝากนับแต้มให้คุณ</li>
 <li><b>ทิ้ง</b> 1 ใบ ถ้าเป็นใบสุดท้ายคือ <b>น็อค</b> และจบตา</li>
 </ol>
