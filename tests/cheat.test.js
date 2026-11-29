@@ -213,11 +213,11 @@ test('a 3-round session ends with awards; rematch resets', () => {
 
 test('hard bots beat easy bots more often than not', () => {
   let hardWins = 0;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     const { s } = playOut(4, {}, ['hard', 'easy', 'hard', 'easy']);
     if (['p0', 'p2'].includes(s.result.winner)) hardWins++;
   }
-  assert.ok(hardWins >= 22, 'hard won ' + hardWins + '/40');
+  assert.ok(hardWins >= 33, 'hard won ' + hardWins + '/60'); // expected about 44
 });
 
 test('fallback actions are always legal', () => {
