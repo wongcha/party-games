@@ -11,6 +11,9 @@ import * as pokdengUi from './pokdeng/ui.js';
 import * as pokdengBot from './pokdeng/bot.js';
 import * as drawEngine from './draw/engine.js';
 import * as drawUi from './draw/ui.js';
+import * as cheatEngine from './cheat/engine.js';
+import * as cheatUi from './cheat/ui.js';
+import * as cheatBot from './cheat/bot.js';
 
 export const GAMES = {
   dummy: {
@@ -39,5 +42,12 @@ export const GAMES = {
     description: 'Draw & guess for 2–12. One player draws a word, everyone races to type the answer.',
     engine: drawEngine, // no bots; timers use engine.fallbackAction, strokes stream through engine.live
     ui: drawUi,
+  },
+  cheat: {
+    ...cheatEngine.meta,
+    description: 'Bluffing game for 3–8 (ไพ่โกหก). Play cards face down, lie when you must, shout "Cheat!" when they do.',
+    engine: cheatEngine,
+    ui: cheatUi,
+    bot: cheatBot,
   },
 };

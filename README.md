@@ -11,6 +11,9 @@ shares the 6-digit code or link, and friends join. No accounts, no server to pay
   third card), rotating dealer, chips only (no real money), Easy / Medium / Hard bots.
 - Draw & Guess (วาดภาพทายคำ), 2–12 players. One player draws on their phone/tablet, everyone else races to
   type the word. Thai or English word lists, letter hints, timer, colours / sizes / eraser / undo. No bots.
+- Cheat (ไพ่โกหก), 3–8 players, bluffing: play 1–4 cards face down and claim a rank, anyone can call
+  "Cheat!" and the reveal decides who picks up the pile. Options: rank order (up / up-same-down / leader picks),
+  call timer, jokers, discard fours. Easy / Medium / Hard bots that bluff and call.
 
 Emoji reactions (👏😂😱…) float over the sender's seat in games that show the reaction bar.
 
@@ -47,6 +50,7 @@ node tests/e2e-slave.mjs       # Slave: 2 tabs + 2 bots, 3 rounds with card exch
 node tests/e2e-slave-timer.mjs # Slave: turn timer auto-play and host reload
 node tests/e2e-pokdeng.mjs     # Pok Deng: 2 tabs + bots, several rounds, timer and host reload
 node tests/e2e-draw.mjs        # Draw & Guess: 3 tabs, live strokes, guesses, full game
+node tests/e2e-cheat.mjs       # Cheat: 2 tabs + 2 bots, calls, reveals, a full round
 ```
 
 ## Adding a game

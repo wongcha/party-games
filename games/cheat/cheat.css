@@ -1,0 +1,71 @@
+/* Cheat (ไพ่โกหก). Layout reuses the shared .sl-* classes from css/style.css. */
+.ch-table { min-height: 290px; overflow: hidden; }
+.ch-pile { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+.ch-stack { position: relative; width: calc(var(--cw) + 30px); height: calc(var(--ch) + 18px); display: grid; place-items: center; }
+.ch-stack .card.back { position: absolute; left: 15px; top: 9px; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+.ch-stack .card.back.land { animation: chland .38s cubic-bezier(.2,1.3,.4,1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes chland { from { opacity: 0; transform: translate(0, 130px) scale(1.3) rotate(25deg); } }
+.ch-stack.empty { border: 2px dashed rgba(255,255,255,.25); border-radius: 12px; width: calc(var(--cw) + 10px); height: calc(var(--ch) + 6px); }
+.ch-empty { color: var(--muted); font-size: .8rem; text-align: center; }
+.ch-count-big { font-size: .85rem; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); min-height: 1.2em; }
+.ch-claim { display: flex; align-items: center; gap: 6px; background: #fff; color: #2b1055; border-radius: 18px; padding: 6px 14px; font-size: 1.05rem; box-shadow: 0 4px 0 rgba(0,0,0,.25); position: relative; }
+.ch-claim::before { content: ""; position: absolute; top: -8px; left: 50%; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }
+.ch-claim span { font-weight: 700; font-size: 1.2rem; }
+.ch-claim.pop { animation: popin .4s cubic-bezier(.2,1.6,.4,1) both; animation-delay: .2s; }
+.ch-claim.live { box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 0 0 3px #ff6b6b; }
+.ch-need { font-size: .9rem; font-weight: 700; color: var(--yellow); background: rgba(0,0,0,.3); border-radius: 999px; padding: 3px 12px; }
+.ch-ranks { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.ch-ranks:empty { display: none; }
+.ch-rank { min-width: 44px; height: 44px; border-radius: 12px; border: 0; font: inherit; font-weight: 700; font-size: 1.05rem; cursor: pointer; touch-action: manipulation;
+  background: rgba(255,255,255,.15); color: #fff; position: relative; box-shadow: 0 3px 0 rgba(0,0,0,.25); transition: transform .1s; }
+.ch-rank.have { background: rgba(105,219,124,.3); }
+.ch-rank sup { position: absolute; top: 2px; right: 4px; font-size: .6rem; }
+.ch-rank.on { background: linear-gradient(180deg, #ffe066, #fab005); color: #3b2300; transform: translateY(-2px); }
+.ch-rank:active { transform: scale(.92); }
+.ch-hint { color: var(--yellow); }
+.sl-hand .card.ch-true { box-shadow: 0 0 0 2px #69db7c, 0 0 14px rgba(105,219,124,.8), 0 3px 6px rgba(0,0,0,.35); }
+.sl-hand .card.ch-true.sel { box-shadow: 0 0 0 3px var(--yellow), 0 0 14px rgba(105,219,124,.8), 0 10px 16px rgba(0,0,0,.45); }
+.sl-hand .card.idle { cursor: default; }
+.card.joker { background: linear-gradient(160deg, #fff 0%, #fff3bf 100%); color: #ae3ec9; }
+.btn.primary.ch-lie { background: linear-gradient(180deg, #ffa8a8, #fa5252); color: #fff; box-shadow: 0 4px 0 #a61e1e; }
+.btn.ch-cheat { background: linear-gradient(180deg, #ff6b6b, #e03131); color: #fff; box-shadow: 0 5px 0 #8a1c1c; font-size: 1.35rem !important; font-weight: 700;
+  min-width: 46%; animation: chpulse .9s ease-in-out infinite; letter-spacing: .5px; }
+@keyframes chpulse { 50% { transform: scale(1.06); box-shadow: 0 5px 0 #8a1c1c, 0 0 24px rgba(255,107,107,.8); } }
+.sl-tag.ch-sweat { background: rgba(255,255,255,.2); } .sl-tag.ch-think { background: rgba(0,0,0,.25); }
+.sl-tag.ch-last { background: #e03131; color: #fff; animation: chpulse .8s infinite; }
+
+/* reveal */
+.ch-reveal { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: radial-gradient(ellipse at center, rgba(20,5,40,.94), rgba(20,5,40,.98)); border-radius: 26px; padding: 10px; text-align: center;
+  animation: chdim .25s ease both; }
+@keyframes chdim { from { opacity: 0; } }
+.ch-rv-head { font-size: 1.05rem; } .ch-rv-head b { color: #ff6b6b; font-size: 1.2rem; }
+.ch-rv-claim { font-size: .9rem; color: var(--muted); }
+.ch-rv-cards { display: flex; gap: 6px; justify-content: center; perspective: 600px; margin: 4px 0; }
+.ch-flip { position: relative; width: var(--cw); height: var(--ch); transform-style: preserve-3d; animation: chflip .45s cubic-bezier(.3,1.4,.5,1) both; animation-delay: var(--d); }
+@keyframes chflip { from { transform: rotateY(180deg) scale(1.1); } to { transform: rotateY(0) scale(1); } }
+.ch-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ch-backface { transform: rotateY(180deg); }
+.ch-flip .card { margin: 0; }
+.is-lie .ch-flip.bad .ch-front .card { animation: chbad .4s ease both; animation-delay: var(--verdict); }
+@keyframes chbad { to { box-shadow: 0 0 0 4px #ff6b6b, 0 0 18px rgba(255,107,107,.9); transform: translateY(-6px) rotate(-4deg); } }
+.is-true .ch-flip .ch-front .card { animation: chok .4s ease both; animation-delay: var(--verdict); }
+@keyframes chok { to { box-shadow: 0 0 0 4px #69db7c, 0 0 18px rgba(105,219,124,.9); } }
+.ch-stamp { font-size: 2.3rem; font-weight: 700; letter-spacing: 2px; padding: 0 16px; border-radius: 12px; border: 4px solid currentColor;
+  animation: chstamp .45s cubic-bezier(.2,1.6,.4,1) both; animation-delay: var(--verdict); text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+.is-lie .ch-stamp { color: #ff6b6b; transform: rotate(-8deg); } .is-true .ch-stamp { color: #69db7c; transform: rotate(6deg); }
+@keyframes chstamp { from { opacity: 0; transform: scale(3) rotate(-20deg); } }
+.ch-rv-pick { font-weight: 600; animation: popin .4s ease both; animation-delay: calc(var(--verdict) + .7s); }
+.ch-burst { position: absolute; left: 50%; top: 55%; font-size: 1.8rem; pointer-events: none; z-index: 6; animation: chburst 1.4s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes chburst { from { opacity: 0; transform: translate(-50%, 0) scale(.3); } 20% { opacity: 1; } to { opacity: 0; transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(1.3) rotate(20deg); } }
+
+@media (max-width: 440px) {
+  .ch-table { min-height: 280px; }
+  .ch-stamp { font-size: 1.9rem; }
+  .ch-rank { min-width: 40px; height: 42px; }
+  .ch-rv-cards .ch-flip { width: calc(var(--cw) * .9); height: calc(var(--ch) * .9); }
+}
+@media (min-width: 768px) and (min-height: 700px) {
+  .ch-table { min-height: 320px; }
+  .ch-stamp { font-size: 3rem; }
+}
