@@ -195,11 +195,32 @@ input:focus, select:focus { border-color: var(--yellow); box-shadow: 0 0 0 4px r
   .code-box .code span { width: 40px; height: 54px; font-size: 1.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-body.in-game .sound-ctl { top: auto; bottom: 12px; right: 12px; }
-body.in-game .dummy { padding-bottom: 64px; }
+body.in-game .sound-ctl { top: 4px; right: 6px; gap: 4px; }
+body.in-game .sound-ctl button { width: 32px; height: 32px; font-size: .9rem; }
+body.in-game .sound-ctl button.lang { font-size: .7rem; }
+.d-round { min-height: 32px; display: flex; align-items: center; padding-right: 120px !important; }
+
 @media (min-width: 768px) and (min-height: 700px) {
   :root { --cw: 72px; --ch: 102px; --sw: 46px; --sh: 64px; }
   .card .cr { font-size: 1.3rem; } .card .cs { font-size: 1.1rem; } .card .pip { font-size: 2.4rem; }
   .card.sm .cr { font-size: .95rem; } .card.sm .cs { font-size: .85rem; } .card.sm .pip { font-size: 1.4rem; }
   .d-prompt { font-size: 1.15rem; } .d-actions .btn { font-size: 1.1rem; padding: 12px 22px; }
 }
+
+/* ---------- table zones: each player's melds and ฝาก cards ---------- */
+.d-zone { background: rgba(0,0,0,.14); border-radius: 14px; padding: 6px 8px 8px; }
+.d-zone.mine { background: rgba(255,212,59,.10); }
+.d-zone-h { display: flex; align-items: center; gap: 6px; font-size: .82rem; margin-bottom: 4px; }
+.zone-pts { margin-left: auto; background: rgba(255,255,255,.15); border-radius: 999px; padding: 1px 8px; font-weight: 600; color: var(--yellow); }
+.d-zone-cards { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.avatar.xs { width: 20px; height: 20px; font-size: .75rem; box-shadow: none; }
+.card.ghost { opacity: .5; filter: grayscale(.4); outline: 2px dashed rgba(255,255,255,.7); outline-offset: -3px; }
+.card .by { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); }
+.layoffs { display: flex; align-items: flex-end; gap: 4px; padding: 4px 6px; border-radius: 10px; background: rgba(77,171,247,.18); border: 1px dashed rgba(77,171,247,.7); }
+.lay-tag { font-size: .7rem; font-weight: 700; color: #a5d8ff; writing-mode: vertical-rl; transform: rotate(180deg); }
+.lay { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.lay small { font-size: .6rem; color: var(--muted); max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-ticker { text-align: center; font-size: .82rem; color: var(--muted); min-height: 1.2em; }
+.d-ticker .latest { color: #fff; font-weight: 600; font-size: .9rem; animation: popin .35s ease both; }
+.mult { color: var(--yellow); font-weight: 700; margin: 0; }
+.sound-ctl button.lang { font-size: .8rem; font-weight: 700; font-family: var(--font); }

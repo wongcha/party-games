@@ -118,13 +118,13 @@ export class Host {
     try {
       this._handle(connId, msg);
     } catch (e) {
-      this.sendTo(connId, { t: 'error', msg: e.userError ? e.message : 'Something went wrong: ' + e.message });
+      this.sendTo(connId, e.userError ? { t: 'error', key: e.key ?? e.message, args: e.args ?? {}, msg: e.message } : { t: 'error', key: 'somethingWrong', args: { e: e.message } });
       if (!e.userError) console.error(e);
     }
   }
 
   _handle(connId, msg) {
-    const err = (m) => { const e = new Error(m); e.userError = true; throw e; };
+    const err = (key, args = {}) => { const e = new Error(key); e.key = key; e.args = args; e.userError = true; throw e; };
     if (msg.t === 'hello') {
       const name = String(msg.name || 'Player').trim().slice(0, 16) || 'Player';
       let p = this.players.find((x) => x.pid === msg.pid);
@@ -146,74 +146,74 @@ export class Host {
       return;
     }
     const pid = this.conns.get(connId);
-    if (!pid) err('Not joined yet');
+    if (!pid) err('notJoined');
     const isHost = pid === this.hostPid;
     switch (msg.t) {
       case 'rename': {
         const p = this.players.find((x) => x.pid === pid);
-        if (this.status === 'playing' && p.seated) err("You can't rename during a game");
+        if (this.status === 'playing' && p.seated) err('noRenameInGame');
         p.name = String(msg.name || '').trim().slice(0, 16) || p.name;
         break;
       }
       case 'seat': { // host toggles who plays vs watches (lobby only)
-        if (!isHost) err('Only the host can do that');
-        if (this.status !== 'lobby') err('Finish the game first');
+        if (!isHost) err('onlyHost');
+        if (this.status !== 'lobby') err('finishFirst');
         const p = this.players.find((x) => x.pid === msg.pid);
-        if (!p) err('No such player');
-        if (!p.seated && this.players.filter((x) => x.seated).length >= this.game.maxPlayers) err(`${this.game.name} is for at most ${this.game.maxPlayers} players`);
+        if (!p) err('noSuchPlayer');
+        if (!p.seated && this.players.filter((x) => x.seated).length >= this.game.maxPlayers) err('tooMany', { g: this.game.name, n: this.game.maxPlayers });
         p.seated = !p.seated;
         break;
       }
       case 'addBot': {
-        if (!isHost) err('Only the host can add bots');
-        if (this.status !== 'lobby') err('Add bots before starting');
-        if (!this.game.bot) err(`${this.game.name} has no bots yet`);
+        if (!isHost) err('onlyHost');
+        if (this.status !== 'lobby') err('addBotsBefore');
+        if (!this.game.bot) err('noBots', { g: this.game.name });
         const level = this.game.bot.LEVELS[msg.level] ? msg.level : 'medium';
-        if (this.players.filter((x) => x.seated).length >= this.game.maxPlayers) err(`${this.game.name} is for at most ${this.game.maxPlayers} players`);
+        if (this.players.filter((x) => x.seated).length >= this.game.maxPlayers) err('tooMany', { g: this.game.name, n: this.game.maxPlayers });
         const taken = new Set(this.players.map((p) => p.name));
         const name = BOT_NAMES[level].find((n) => !taken.has(n)) ?? 'Bot ' + (this.players.length + 1);
         this.players.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 9), name, bot: level, seated: true, connected: true });
         break;
       }
       case 'kick': {
-        if (!isHost) err('Only the host can do that');
-        if (msg.pid === this.hostPid) err("You can't remove yourself");
-        if (this.status === 'playing' && this.players.find((x) => x.pid === msg.pid)?.seated) err('Players in the game can only be removed between games');
+        if (!isHost) err('onlyHost');
+        if (msg.pid === this.hostPid) err('cantRemoveSelf');
+        if (this.status === 'playing' && this.players.find((x) => x.pid === msg.pid)?.seated) err('removeBetween');
         this.players = this.players.filter((x) => x.pid !== msg.pid);
         for (const c of this.pidConns(msg.pid)) { this.sendTo(c, { t: 'kicked' }); this.conns.delete(c); }
         break;
       }
       case 'game': {
-        if (!isHost) err('Only the host can do that');
-        if (this.status !== 'lobby') err('Finish the game first');
-        if (!GAMES[msg.gameId]) err('Unknown game');
+        if (!isHost) err('onlyHost');
+        if (this.status !== 'lobby') err('finishFirst');
+        if (!GAMES[msg.gameId]) err('unknownGame');
         this.gameId = msg.gameId;
         break;
       }
       case 'start': {
-        if (!isHost) err('Only the host can start');
+        if (!isHost) err('onlyHost');
         const seated = this.players.filter((x) => x.seated);
-        if (seated.length < this.game.minPlayers) err(`${this.game.name} needs at least ${this.game.minPlayers} players`);
-        if (seated.length > this.game.maxPlayers) err(`${this.game.name} is for at most ${this.game.maxPlayers} players`);
+        if (seated.length < this.game.minPlayers) err('tooFew', { g: this.game.name, n: this.game.minPlayers });
+        if (seated.length > this.game.maxPlayers) err('tooMany', { g: this.game.name, n: this.game.maxPlayers });
         this.state = this.game.engine.setup(seated.map((p) => ({ id: p.pid, name: p.name })), msg.options ?? {});
         this.status = 'playing';
         break;
       }
       case 'nextRound': {
-        if (!isHost) err('Only the host can start the next round');
-        if (!this.state || this.state.phase !== 'ended') err('The round is not over yet');
+        if (!isHost) err('onlyHost');
+        if (!this.state || this.state.phase !== 'ended') err('roundNotOver');
         this.state = this.game.engine.nextRound(this.state);
         break;
       }
       case 'endGame': {
-        if (!isHost) err('Only the host can end the game');
+        if (!isHost) err('onlyHost');
         this.status = 'lobby';
         this.state = null;
         this.players = this.players.filter((p) => p.connected || p.bot || p.pid === this.hostPid);
         break;
       }
       case 'action': {
-        if (this.status !== 'playing') err('No game running');
+        if (this.status !== 'playing') err('noGame');
         // act on a copy so a rejected move can never leave the game half-changed
         const copy = structuredClone(this.state);
         this.game.engine.act(copy, pid, msg.action);
@@ -221,7 +221,7 @@ export class Host {
         break;
       }
       default:
-        err('Unknown message');
+        err('unknown');
     }
     this.broadcast();
   }

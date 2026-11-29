@@ -3,7 +3,9 @@
 Play card and party games with friends in the browser. Kahoot-style: the host creates a room,
 shares the 6-digit code or link, and friends join. No accounts, no server to pay for.
 
-**Games:** Dummy (ดัมมี่), 2–4 players, with Easy / Medium / Hard bots.
+**Games:** Dummy (ดัมมี่), 2–4 players, ดัมมี่ทุย rules, with Easy / Medium / Hard bots.
+
+Thai and English: switch with the ไทย / EN button (js/i18n.js).
 
 Music and sound effects are generated in the browser (Web Audio), no audio files. Toggle them with the 🎵 / 🔊 buttons.
 

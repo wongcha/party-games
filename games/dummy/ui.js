@@ -1,6 +1,7 @@
 // Dummy game screen. Receives the player's view from the host and sends actions.
 import { classifyMeld, cardValue, rankNum, SPETO } from './engine.js';
 import { avatar, confetti } from '../../js/fx.js';
+import { t, card as pretty, rules } from '../../js/i18n.js';
 
 const SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
 const SUIT_ORDER = { S: 0, H: 1, C: 2, D: 3 };
@@ -14,31 +15,22 @@ function cardHtml(c, { cls = '', attrs = '', badge = '' } = {}) {
     <span class="corner"><span class="cr">${r}</span><span class="cs">${SUIT_SYM[s]}</span></span>
     <span class="pip">${SUIT_SYM[s]}</span>${SPETO.includes(c) ? '<span class="star">★</span>' : ''}${badge}</div>`;
 }
-const pretty = (c) => c.slice(0, -1) + SUIT_SYM[c.slice(-1)];
-const prettyLog = (line) => line.replace(/\b(10|[2-9AJQK])([SHDC])\b/g, (_, r, s) => r + SUIT_SYM[s]);
+const signed = (n) => (n > 0 ? '+' : '') + n;
 
-const RULES = `
-<h2>How to play Dummy (ดัมมี่)</h2>
-<p><b>Goal:</b> score points by putting cards on the table in melds, and get rid of all your cards to knock.</p>
-<p><b>Deal:</b> 2 players get 11 cards, 3 players get 9, 4 players get 7. One card starts the discard pile: that's the <b>head card (หัว)</b>.</p>
-<p><b>Melds:</b> 3–4 cards of the same rank, or 3+ cards in a row of the same suit (A is low: A-2-3).</p>
-<p><b>Your turn:</b></p>
-<ol>
-<li><b>Draw (จั่ว)</b> one card from the stock, <b>or collect (เก็บ)</b> any card from the discard pile. Collecting takes that card and every card on top of it, and the card you picked must go on the table straight away: tap it, then pick 2+ cards from your hand to meld with it (or tap a meld on the table to lay it off there).</li>
-<li>Optionally <b>meld (ลง)</b> more cards and <b>lay off (ฝาก)</b> single cards onto any meld on the table, yours or anyone's.</li>
-<li><b>Discard (ทิ้ง)</b> one card. If it's your last card you <b>knock (น็อค)</b> and the round ends.</li>
-</ol>
-<p><b>Card points:</b> A = 15, 2–9 = 5, 10/J/Q/K = 10, and the <b>speto (สเปโต)</b> cards Q♠ and 2♣ = 50.</p>
-<p><b>Scoring at the end of a round:</b> cards you put on the table count plus, cards still in your hand count minus.</p>
-<ul>
-<li>Collecting the head card: +50</li>
-<li>Knock: +50. Dark knock (น็อคมืด, every card went down in your knocking turn): +100</li>
-<li>Discarding a card that fits a meld on the table and the next player collects it (ทิ้งโง่): −50</li>
-<li>Discarding a speto card that the next player collects: −50</li>
-</ul>
-<p>If the stock runs out, the next player can still collect; otherwise the round ends with no knock.</p>
-<p class="muted">House rules differ around Thailand. Tell us which variants your group uses and we can add them as options.</p>
-`;
+export function bonusText(b) {
+  return t('b_' + b.k, { c: pretty(b.c) });
+}
+
+export function logText(e, names) {
+  const p = esc(names[e.p] ?? '?');
+  switch (e.k) {
+    case 'collected': return t('l_collected', { p, c: pretty(e.c), more: e.n ? t('l_more', { n: e.n }) : '' });
+    case 'melded': return t('l_melded', { p, cards: e.cards.map(pretty).join(' ') });
+    case 'laidOff': return t('l_laidOff', { p, c: pretty(e.c), owner: esc(names[e.owner] ?? '?') });
+    case 'bonus': return t('l_bonus', { p, label: bonusText({ k: e.b, c: e.c }), pts: signed(e.points) });
+    default: return t('l_' + e.k, { ...e, p, c: pretty(e.c) });
+  }
+}
 
 export function mount(el, ctx) {
   let view = null;
@@ -61,12 +53,12 @@ export function mount(el, ctx) {
   el.innerHTML = `<div class="dummy">
     <div class="d-top"></div>
     <div class="d-table"></div>
+    <div class="d-ticker"></div>
     <div class="d-prompt"></div>
     <div class="d-actions"></div>
     <div class="d-handbar">
       <span class="d-handinfo"></span>
-      <span><button class="btn small" data-x="sort">Sort</button> <button class="btn small" data-x="rules">Rules</button> <button class="btn small" data-x="log">Log</button>
-      <span class="d-hostmenu"></span></span>
+      <span class="d-tools"></span>
     </div>
     <div class="d-hand"></div>
     <div class="d-log hidden"></div>
@@ -75,28 +67,28 @@ export function mount(el, ctx) {
   const q = (s) => el.querySelector(s);
 
   el.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-hand],[data-discard],[data-meld],[data-act],[data-x]');
-    if (!t || !view) return;
-    if (t.dataset.hand) {
-      const c = t.dataset.hand;
+    const tg = e.target.closest('[data-hand],[data-discard],[data-meld],[data-act],[data-x]');
+    if (!tg || !view) return;
+    if (tg.dataset.hand) {
+      const c = tg.dataset.hand;
       sel.has(c) ? sel.delete(c) : sel.add(c);
-    } else if (t.dataset.discard != null) {
-      const i = +t.dataset.discard;
+    } else if (tg.dataset.discard != null) {
+      const i = +tg.dataset.discard;
       selDiscard = selDiscard === i ? null : i;
-    } else if (t.dataset.meld) {
-      const id = +t.dataset.meld;
+    } else if (tg.dataset.meld) {
+      const id = +tg.dataset.meld;
       selMeld = selMeld === id ? null : id;
-    } else if (t.dataset.act) {
-      doAct(t.dataset.act);
+    } else if (tg.dataset.act) {
+      doAct(tg.dataset.act);
       return;
-    } else if (t.dataset.x) {
-      const x = t.dataset.x;
+    } else if (tg.dataset.x) {
+      const x = tg.dataset.x;
       if (x === 'sort') { sortMode = sortMode === 'suit' ? 'rank' : 'suit'; localStorage.setItem('dummy-sort', sortMode); }
       if (x === 'log') showLog = !showLog;
-      if (x === 'rules') { openModal(RULES + '<button class="btn primary" data-x="close">Got it</button>'); return; }
+      if (x === 'rules') { openModal(rules() + `<button class="btn primary" data-x="close">${t('gotIt')}</button>`); return; }
       if (x === 'close') { q('.d-modal').classList.add('hidden'); return; }
       if (x === 'next') { ctx.host('nextRound'); return; }
-      if (x === 'end') { if (confirm('End the game and go back to the lobby? Scores will be reset.')) ctx.host('endGame'); return; }
+      if (x === 'end') { if (confirm(t('endConfirm'))) ctx.host('endGame'); return; }
       if (x === 'hideResult') { resultHidden = true; }
       if (x === 'showResult') { resultHidden = false; }
     }
@@ -143,7 +135,7 @@ export function mount(el, ctx) {
 
     // top: players and scores
     q('.d-top').innerHTML = `
-      <div class="d-round">Round ${v.round} · Stock <b>${v.stock}</b></div>
+      <div class="d-round">${t('round', { n: v.round })} · ${t('stock')} <b>${v.stock}</b></div>
       <div class="d-players">${v.players.map((p) => {
         const rp = roomPlayers[p.id] ?? { pid: p.id };
         const turn = p.turn && v.phase !== 'ended';
@@ -151,27 +143,41 @@ export function mount(el, ctx) {
         <div class="d-pl ${turn ? 'turn' : ''} ${p.id === me ? 'me' : ''} ${rp.connected === false ? 'offline' : ''}">
           ${avatar(rp, 'sm')}
           <div class="d-pl-txt">
-            <div class="n">${esc(p.name)}${p.id === me ? ' (you)' : ''}</div>
-            <div class="s"><b>${p.total}</b> pts · ${p.cards}🂠${turn && rp.bot ? ' <span class="thinking">thinking<span class="dots"><i>.</i><i>.</i><i>.</i></span></span>' : ''}</div>
+            <div class="n">${esc(p.name)}${p.id === me ? ' ' + t('you') : ''}</div>
+            <div class="s"><b>${p.total}</b> ${t('pts')} · ${p.cards}🂠${turn && rp.bot ? ` <span class="thinking">${t('thinking')}<span class="dots"><i>.</i><i>.</i><i>.</i></span></span>` : ''}</div>
           </div>
         </div>`;
       }).join('')}</div>`;
 
-    // table: melds by owner, then discard pile
-    const byOwner = v.players.map((p) => ({ p, melds: v.melds.filter((m) => m.owner === p.id) }));
+    // table: one zone per player. Each zone shows the melds they own and the cards
+    // they laid off (ฝาก) on other people's melds, so the bright cards in a zone are
+    // exactly the cards that score for that player.
     const canPickMeld = myTurn() && (v.phase === 'play' || selDiscard != null);
+    const zones = v.players.map((p) => {
+      const own = v.melds.filter((m) => m.owner === p.id);
+      const lays = v.melds.filter((m) => m.owner !== p.id).flatMap((m) => m.cards.filter((x) => x.by === p.id).map((x) => ({ c: x.c, m })));
+      const pts = v.melds.flatMap((m) => m.cards).filter((x) => x.by === p.id).reduce((tt, x) => tt + cardValue(x.c, v.opts), 0);
+      return { p, own, lays, pts };
+    }).filter((z) => z.own.length || z.lays.length);
+    const meldHtml = (m) => `
+      <div class="meld ${selMeld === m.id ? 'sel' : ''} ${canPickMeld ? 'pickable' : ''} ${animate.melds.has(m.id) ? 'pop-in' : ''}" data-meld="${m.id}">
+        ${m.cards.map((x) => x.by === m.owner
+          ? cardHtml(x.c, { cls: 'sm' })
+          : cardHtml(x.c, { cls: 'sm ghost', attrs: `title="${esc(t('laidBy', { p: names[x.by] ?? '' }))}"`, badge: `<span class="by">${avatar(roomPlayers[x.by] ?? { pid: x.by }, 'xs')}</span>` })).join('')}
+      </div>`;
     q('.d-table').innerHTML = `
       <div class="d-melds">
-        ${v.melds.length === 0 ? '<span class="muted small">No melds on the table yet</span>' : byOwner.filter(({ melds }) => melds.length).map(({ p, melds }) => `
-          <div class="d-owner"><span class="d-owner-n">${esc(p.name)}</span>
-            ${melds.length ? melds.map((m) => `
-              <div class="meld ${selMeld === m.id ? 'sel' : ''} ${canPickMeld ? 'pickable' : ''} ${animate.melds.has(m.id) ? 'pop-in' : ''}" data-meld="${m.id}">
-                ${m.cards.map((x) => cardHtml(x.c, { cls: 'sm' + (x.by !== m.owner ? ' laid' : ''), attrs: x.by !== m.owner ? `title="laid off by ${esc(names[x.by] ?? '')}"` : '' })).join('')}
-              </div>`).join('') : ''}
+        ${zones.length === 0 ? `<span class="muted small">${t('noMelds')}</span>` : zones.map(({ p, own, lays, pts }) => `
+          <div class="d-zone ${p.id === me ? 'mine' : ''}">
+            <div class="d-zone-h">${avatar(roomPlayers[p.id] ?? { pid: p.id }, 'xs')} <b>${esc(p.name)}</b> <span class="zone-pts">${t('onTable', { n: pts })}</span></div>
+            <div class="d-zone-cards">
+              ${own.map(meldHtml).join('')}
+              ${lays.length ? `<div class="layoffs"><span class="lay-tag">${t('layoffs')}</span>${lays.map(({ c, m }) => `<span class="lay" data-meld="${m.id}" title="${esc(t('layoffOn', { p: names[m.owner] ?? '' }))}">${cardHtml(c, { cls: 'sm' })}<small>${esc(t('layoffOn', { p: names[m.owner] ?? '' }))}</small></span>`).join('')}</div>` : ''}
+            </div>
           </div>`).join('')}
       </div>
       <div class="d-piles">
-        <div class="stock">${v.stock ? '<div class="card back"></div>' : '<div class="card empty"></div>'}<div class="small">${v.stock} left</div></div>
+        <div class="stock">${v.stock ? '<div class="card back"></div>' : '<div class="card empty"></div>'}<div class="small">${t('left', { n: v.stock })}</div></div>
         <div class="discard">
           ${v.discard.length ? v.discard.map((c, i) => {
             let cls = 'sm';
@@ -179,7 +185,7 @@ export function mount(el, ctx) {
             if (myTurn() && v.phase === 'draw') cls += ' pickable';
             if (animate.discardTop && i === v.discard.length - 1) cls += ' fly-in';
             return cardHtml(c, { cls, attrs: `data-discard="${i}"`, badge: c === v.head ? '<span class="head">หัว</span>' : '' });
-          }).join('') : '<span class="muted small">discard pile is empty</span>'}
+          }).join('') : `<span class="muted small">${t('emptyPile')}</span>`}
         </div>
       </div>`;
 
@@ -188,77 +194,83 @@ export function mount(el, ctx) {
     let actions = '';
     const n = sel.size;
     const first = [...sel][0];
+    const born = v.players.find((p) => p.id === me)?.born;
     if (v.phase === 'ended') {
-      prompt = 'Round over.';
+      prompt = t('pRoundOver');
     } else if (!v.hand) {
-      prompt = `You're watching. It's ${esc(names[v.turn])}'s turn.`;
+      prompt = t('pWatching', { p: esc(names[v.turn]) });
     } else if (v.turn !== me) {
-      prompt = `Waiting for ${esc(names[v.turn])}…`;
+      prompt = t('pWaiting', { p: esc(names[v.turn]) });
     } else if (v.phase === 'draw') {
-      if (selDiscard == null) prompt = '<b>Your turn.</b> Draw from the stock, or tap a discard card to collect it.';
+      if (selDiscard == null) prompt = t('pDraw');
       else {
         const target = v.discard[selDiscard];
         const extra = v.discard.length - 1 - selDiscard;
-        prompt = `Collect <b>${pretty(target)}</b>${extra ? ` (and the ${extra} card${extra > 1 ? 's' : ''} above it)` : ''}: pick 2+ cards from your hand to meld with it, or tap a meld to lay it off.`;
+        prompt = t('pCollect', { c: pretty(target), extra: extra ? t('pCollectExtra', { n: extra }) : '', orLay: born ? t('pOrLay') : '' });
       }
-      const canCollect = selDiscard != null && ((n >= 2 && classifyMeld([v.discard[selDiscard], ...sel], v.opts)) || (n === 0 && selMeld != null));
+      const canCollect = selDiscard != null && ((n >= 2 && classifyMeld([v.discard[selDiscard], ...sel], v.opts)) || (n === 0 && selMeld != null && born));
       actions = `
-        <button class="btn primary" data-act="draw">${v.stock ? 'Draw · จั่ว' : 'End round (stock empty)'}</button>
-        <button class="btn primary" data-act="collect" ${canCollect ? '' : 'disabled'}>Collect · เก็บ</button>`;
+        <button class="btn primary" data-act="draw">${v.stock ? t('bDraw') : t('bEnd')}</button>
+        <button class="btn primary" data-act="collect" ${canCollect ? '' : 'disabled'}>${t('bCollect')}</button>`;
     } else {
       const validMeld = n >= 3 && classifyMeld([...sel], v.opts);
-      prompt = '<b>Your turn.</b> Meld or lay off if you can, then discard one card.';
-      if (n >= 3 && !validMeld) prompt = 'Those cards are not a meld (need 3+ of a rank, or 3+ in a row of one suit).';
+      prompt = born ? t('pPlay') : t('pPlayNotBorn');
+      if (n >= 3 && !validMeld) prompt = t('pNotMeld');
       const lastCard = hand.length === 1;
       actions = `
-        <button class="btn primary" data-act="meld" ${validMeld ? '' : 'disabled'}>Meld · ลง</button>
-        <button class="btn primary" data-act="layoff" ${n === 1 && selMeld != null ? '' : 'disabled'}>Lay off · ฝาก</button>
-        <button class="btn ${lastCard ? 'gold' : 'warn'}" data-act="discard" ${n === 1 ? '' : 'disabled'}>${lastCard ? 'Knock! · น็อค' : 'Discard · ทิ้ง'}${n === 1 ? ' ' + pretty(first) : ''}</button>`;
+        <button class="btn primary" data-act="meld" ${validMeld ? '' : 'disabled'}>${t('bMeld')}</button>
+        <button class="btn primary" data-act="layoff" ${n === 1 && selMeld != null && born ? '' : 'disabled'}>${t('bLay')}</button>
+        <button class="btn ${lastCard ? 'gold' : 'warn'}" data-act="discard" ${n === 1 ? '' : 'disabled'}>${lastCard ? t('bKnock') : t('bDiscard')}${n === 1 ? ' ' + pretty(first) : ''}</button>`;
     }
+    q('.d-ticker').innerHTML = v.log.slice(-3).filter((e) => e.k !== 'roundStart' || v.log.length < 3).map((e, i, arr) => `<div class="${i === arr.length - 1 ? 'latest' : ''}">${logText(e, names)}</div>`).join('');
     q('.d-prompt').innerHTML = prompt;
     q('.d-actions').innerHTML = actions;
 
     // hand
-    q('.d-handinfo').innerHTML = v.hand ? `Your hand (${hand.length}) · ${hand.reduce((t, c) => t + cardValue(c, v.opts), 0)} pts at risk` : '';
+    q('.d-handinfo').innerHTML = v.hand ? t('yourHand', { n: hand.length, p: hand.reduce((tt, c) => tt + cardValue(c, v.opts), 0) }) : '';
+    q('.d-tools').innerHTML = `<button class="btn small" data-x="sort">${t('sort')}</button> <button class="btn small" data-x="rules">${t('rules')}</button> <button class="btn small" data-x="log">${t('log')}</button>${isHost ? ` <button class="btn small danger" data-x="end">${t('endGame')}</button>` : ''}`;
     let k = 0;
     q('.d-hand').innerHTML = sortHand(hand).map((c) => {
       const isNew = animate.hand.has(c);
       return cardHtml(c, { cls: (sel.has(c) ? 'sel' : '') + (isNew ? ' deal-in' : ''), attrs: `data-hand="${c}"${isNew ? ` style="--k:${k++}"` : ''}` });
     }).join('');
     animate = { hand: new Set(), discardTop: false, melds: new Set() };
-    q('.d-hostmenu').innerHTML = isHost ? '<button class="btn small danger" data-x="end">End game</button>' : '';
 
     // log
     const log = q('.d-log');
     log.classList.toggle('hidden', !showLog);
-    log.innerHTML = v.log.slice().reverse().map((l) => `<div>${esc(prettyLog(l))}</div>`).join('');
+    log.innerHTML = v.log.slice().reverse().map((e) => `<div>${logText(e, names)}</div>`).join('');
 
     // round result
     const m = q('.d-modal');
     if (v.result && !resultHidden) {
       const rows = v.result.rows.slice().sort((a, b) => b.grandTotal - a.grandTotal);
+      const res = v.result;
       openModal(`
-        <div class="trophy">${v.result.knocker === me ? '🏆' : v.result.knocker ? '💥' : '🃏'}</div>
-        <h2 class="center">${v.result.knocker ? `${esc(names[v.result.knocker])} knocked!` : 'Round over'}</h2>
+        <div class="trophy">${res.knocker === me ? '🏆' : res.knocker ? '💥' : '🃏'}</div>
+        <h2 class="center">${res.knocker ? t('knockedTitle', { p: esc(names[res.knocker]) }) : t('roundOverTitle')}</h2>
+        ${res.kinds?.length ? `<p class="center mult">${t('multNote', { k: res.kinds.map((k) => t('k_' + k)).join(' + '), m: res.multiplier })}</p>` : ''}
         <table class="score">
-          <tr><th>Player</th><th>Table</th><th>Hand</th><th>Bonus</th><th>Round</th><th>Total</th></tr>
-          ${rows.map((r, i) => `<tr class="${i === 0 ? 'lead' : ''}"><td>${i === 0 ? '👑 ' : ''}${esc(r.name)}</td><td>+${r.melded}</td><td>${r.inHand}</td><td>${r.bonus >= 0 ? '+' : ''}${r.bonus}</td><td><b>${r.total}</b></td><td><b>${r.grandTotal}</b></td></tr>
-            ${r.bonuses.length ? `<tr class="b"><td colspan="6">${r.bonuses.map((b) => `${esc(prettyLog(b.label))} ${b.points > 0 ? '+' : ''}${b.points}`).join(' · ')}</td></tr>` : ''}
-            ${r.hand.length ? `<tr class="b"><td colspan="6">Left in hand: ${r.hand.map(pretty).join(' ')}</td></tr>` : ''}`).join('')}
+          <tr><th>${t('thPlayer')}</th><th>${t('thTable')}</th><th>${t('thHand')}</th><th>${t('thBonus')}</th><th>${t('thRound')}</th><th>${t('thTotal')}</th></tr>
+          ${rows.map((r, i) => `<tr class="${i === 0 ? 'lead' : ''}"><td>${i === 0 ? '👑 ' : ''}${esc(r.name)}</td><td>+${r.melded}</td><td>${r.inHand}</td><td>${signed(r.bonus)}</td><td><b>${r.total}</b>${r.multiplier > 1 ? ` <small>x${r.multiplier}</small>` : ''}</td><td><b>${r.grandTotal}</b></td></tr>
+            ${r.bonuses.length ? `<tr class="b"><td colspan="6">${r.bonuses.map((b) => `${esc(bonusText(b))} ${signed(b.points)}`).join(' · ')}</td></tr>` : ''}
+            ${r.notBorn ? `<tr class="b"><td colspan="6">${t('notBornNote')}</td></tr>` : ''}
+            ${r.hand.length ? `<tr class="b"><td colspan="6">${t('leftInHand', { c: r.hand.map(pretty).join(' ') })}</td></tr>` : ''}`).join('')}
         </table>
         <div class="row center">
-          ${isHost ? '<button class="btn primary" data-x="next">Next round</button>' : '<span class="muted">Waiting for the host to start the next round…</span>'}
-          <button class="btn" data-x="hideResult">See table</button>
+          ${isHost ? `<button class="btn primary" data-x="next">${t('nextRound')}</button>` : `<span class="muted">${t('waitNext')}</span>`}
+          <button class="btn" data-x="hideResult">${t('seeTable')}</button>
         </div>`);
     } else if (v.result && resultHidden) {
       m.classList.add('hidden');
-      q('.d-prompt').innerHTML = 'Round over. <button class="btn small" data-x="showResult">Show scores</button>';
+      q('.d-prompt').innerHTML = `${t('pRoundOver')} <button class="btn small" data-x="showResult">${t('showScores')}</button>`;
     } else if (m.querySelector('.score')) {
       m.classList.add('hidden');
     }
   }
 
   return {
+    refresh() { draw(); },
     update(v, r, info) {
       roomPlayers = Object.fromEntries(r.players.map((p) => [p.pid, p]));
       const prev = view;
@@ -269,8 +281,8 @@ export function mount(el, ctx) {
         ctx.sfx.deal(8);
       } else {
         animate.hand = new Set(hand.filter((c) => !prevHand?.includes(c)));
-        const prevCards = prev.melds.reduce((t, m) => t + m.cards.length, 0);
-        const nowCards = v.melds.reduce((t, m) => t + m.cards.length, 0);
+        const prevCards = prev.melds.reduce((acc, m) => acc + m.cards.length, 0);
+        const nowCards = v.melds.reduce((acc, m) => acc + m.cards.length, 0);
         const newMelds = v.melds.filter((m) => !prevMeldIds.has(m.id));
         newMelds.forEach((m) => animate.melds.add(m.id));
         if (v.discard.length < prev.discard.length) ctx.sfx.collect();

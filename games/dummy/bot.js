@@ -1,6 +1,6 @@
 // Dummy bots. The host calls botAction(state, pid, level) whenever it's a bot's
 // turn and applies one action at a time, so players can watch each move.
-import { classifyMeld, canLayOff, cardValue, rankNum, suitOf, rankOf, SPETO } from './engine.js';
+import { classifyMeld, canLayOff, cardValue, rankNum, suitOf, rankOf, SPETO, completesMeld } from './engine.js';
 
 export const LEVELS = {
   easy: { label: 'Easy', emoji: '🐣' },
@@ -28,8 +28,11 @@ export function candidateMelds(cards, opts) {
   const bySuit = {};
   for (const c of cards) (bySuit[suitOf(c)] ??= []).push(c);
   for (const g of Object.values(bySuit)) {
-    const vals = [...new Set(g.map(rankNum))];
-    if (opts.aceHigh && vals.includes(1)) vals.push(14);
+    let vals = [...new Set(g.map(rankNum))];
+    if (vals.includes(1)) {
+      if (!opts.aceLow) vals = vals.filter((v) => v !== 1);
+      if (opts.aceHigh) vals.push(14);
+    }
     vals.sort((a, b) => a - b);
     const card = (v) => g.find((c) => rankNum(c) === (v === 14 ? 1 : v));
     // every contiguous window of length >= 3
@@ -79,16 +82,24 @@ function keepScore(card, hand) {
 function chooseDiscard(s, pid, level) {
   const hand = s.hands[pid];
   const opts = s.opts;
-  if (level === 'easy') return hand[Math.floor(Math.random() * hand.length)];
+  const risky = (c) => SPETO.includes(c) || s.melds.some((m) => canLayOff(m, c, opts)) || completesMeld(c, s.discard, opts);
+  if (level === 'easy') {
+    // a beginner: mostly random, but doesn't throw away obvious gifts most of the time
+    const safe = hand.filter((c) => !risky(c));
+    const from = safe.length && Math.random() < 0.75 ? safe : hand;
+    return from[Math.floor(Math.random() * from.length)];
+  }
   let best = null;
   let bestScore = -Infinity;
   for (const c of hand) {
     let score = cardValue(c, opts) - keepScore(c, hand) * (level === 'hard' ? 4 : 3);
-    const feeds = s.melds.some((m) => canLayOff(m, c, opts));
-    if (feeds) score -= level === 'hard' ? 120 : 40; // fool-discard penalty risk
-    if (SPETO.includes(c)) score -= level === 'hard' ? 80 : 20; // don't feed speto
+    if (SPETO.includes(c)) score -= level === 'hard' ? 200 : 120; // never feed a speto
+    if (s.melds.some((m) => canLayOff(m, c, opts))) score -= level === 'hard' ? 150 : 100; // ทิ้งมี่ risk
+    if (completesMeld(c, s.discard, opts)) score -= level === 'hard' ? 150 : 100; // ทิ้งเต็ม: -50 straight away
+    if (rankOf(c) === rankOf(s.head) || (suitOf(c) === suitOf(s.head) && Math.abs(rankNum(c) - rankNum(s.head)) <= 2)) {
+      if (s.discard.includes(s.head)) score -= level === 'hard' ? 60 : 30; // ทิ้งปี้หัว risk
+    }
     if (level === 'hard') {
-      // would the next player be able to meld it from the pile together with the top card?
       const top = s.discard[s.discard.length - 1];
       if (top && (rankOf(top) === rankOf(c) || (suitOf(top) === suitOf(c) && Math.abs(rankNum(top) - rankNum(c)) <= 2))) score -= 8;
     }
@@ -104,7 +115,8 @@ function collectPlan(s, pid, idx) {
   const others = s.discard.slice(idx + 1);
   const pool = [...s.hands[pid], ...others];
   let best = null;
-  for (const m of s.melds) {
+  const mayLayOff = !opts.mustBeBornToLayOff || s.born[pid];
+  for (const m of mayLayOff ? s.melds : []) {
     if (canLayOff(m, target, opts) && pool.length >= 1) {
       const v = cardValue(target, opts);
       if (!best || v > best.v) best = { action: { type: 'collect', index: idx, meldId: m.id }, v };
@@ -150,7 +162,8 @@ function choosePlay(s, pid, level) {
     const melds = bestMelds(hand, opts);
     if (melds.length) return { type: 'meld', cards: melds[0] };
   }
-  if (hand.length > 1 && (level !== 'easy' || Math.random() < 0.5)) {
+  const mayLayOff = !opts.mustBeBornToLayOff || s.born[pid];
+  if (mayLayOff && hand.length > 1 && (level !== 'easy' || Math.random() < 0.5)) {
     for (const c of hand) for (const m of s.melds) if (canLayOff(m, c, opts)) return { type: 'layoff', card: c, meldId: m.id };
   }
   return { type: 'discard', card: chooseDiscard(s, pid, level) };
