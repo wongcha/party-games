@@ -33,7 +33,7 @@ const backHtml = (cls = '', attrs = '') => `<div class="card back ${cls}" ${attr
 
 export function handLabel(e) {
   if (!e) return '';
-  const name = e.kind === 'points' ? t('k_points', { n: e.points }) : t('k_' + e.kind);
+  const name = e.kind === 'points' ? t(e.points === 1 ? 'k_point1' : 'k_points', { n: e.points }) : t('k_' + e.kind);
   const big = e.kind !== 'points';
   return `<span class="pd-hl ${big ? 'big' : ''} k-${e.kind}">${name}${e.deng > 1 ? ` <b class="pd-deng">${t('deng', { n: e.deng })}</b>` : ''}</span>`;
 }

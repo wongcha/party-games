@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE || 'http://localhost:8080/';
 const OUT = process.env.OUT || '.';
-const ROUNDS = 4;
+const ROUNDS = 6;
 const browser = await chromium.launch();
 const errors = [];
 const watch = (p, who) => {
@@ -24,6 +24,8 @@ await A.waitForSelector('.code');
 const link = await A.textContent('.link');
 await A.click('details.opts summary');
 await A.selectOption('[data-opt=pdTimer]', '1'); // 10 s
+await A.waitForTimeout(200);
+await A.selectOption('[data-opt=pdRounds]', '1'); // 6 rounds
 await A.waitForTimeout(200);
 
 const B = await ctx.newPage(); watch(B, 'B');
@@ -99,7 +101,7 @@ await A.screenshot({ path: `${OUT}/pokdeng-final.png` });
 await A.click('.sound-ctl [data-k=lang]');
 await A.waitForTimeout(300);
 const th = await A.textContent('.d-modal');
-if (!/ชิป/.test(th)) errors.push('no Thai text: ' + th.slice(0, 80));
+if (!/ชิปสุดท้าย/.test(th)) errors.push('no Thai text: ' + th.slice(0, 80));
 await A.click('[data-x=hideResult]');
 await A.waitForTimeout(200);
 await A.screenshot({ path: `${OUT}/pokdeng-th.png` });

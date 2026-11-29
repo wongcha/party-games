@@ -13,7 +13,7 @@ const STR = {
     o_pdSpecials: 'Tong / straight / three faces', o_pdTimer: 'Timer', pdTimer_0: 'Off', pdTimer_10: '10 s', pdTimer_20: '20 s', pdTimer_30: '30 s',
     // hands
     k_pok9: 'Pok 9', k_pok8: 'Pok 8', k_tong: 'Tong', k_straightFlush: 'Straight flush', k_straight: 'Straight', k_sam: 'Three faces',
-    k_points: '{n} pts', deng: '×{n}', dealer: 'Dealer', chips: 'chips',
+    k_points: '{n} pts', k_point1: '1 pt', deng: '×{n}', dealer: 'Dealer', chips: 'chips',
     // errors
     needPlayers: 'Pok Deng needs 2–9 players', roundOver: 'The round is over', notPlaying: "You're watching this round",
     noBetNow: 'Betting is closed', dealerNoBet: "The dealer doesn't bet", alreadyBet: 'You already placed your bet', badBet: 'Pick one of the chip amounts',
@@ -50,7 +50,7 @@ const STR = {
     o_pdChips: 'ชิปเริ่มต้น', o_pdBet: 'การแทง', pdBet_choose: 'เลือกเองทุกรอบ', pdBet_10: 'ทุกคนแทง 10', pdBet_50: 'ทุกคนแทง 50',
     o_pdSpecials: 'ตอง / เรียง / สามเหลือง', o_pdTimer: 'เวลา', pdTimer_0: 'ปิด', pdTimer_10: '10 วิ', pdTimer_20: '20 วิ', pdTimer_30: '30 วิ',
     k_pok9: 'ป๊อก 9', k_pok8: 'ป๊อก 8', k_tong: 'ตอง', k_straightFlush: 'สเตรทฟลัช', k_straight: 'เรียง', k_sam: 'สามเหลือง',
-    k_points: '{n} แต้ม', deng: '{n} เด้ง', dealer: 'เจ้ามือ', chips: 'ชิป',
+    k_points: '{n} แต้ม', k_point1: '1 แต้ม', deng: '{n} เด้ง', dealer: 'เจ้ามือ', chips: 'ชิป',
     needPlayers: 'ป๊อกเด้งต้องมี 2–9 คน', roundOver: 'จบรอบแล้ว', notPlaying: 'รอบนี้คุณเป็นคนดู',
     noBetNow: 'ปิดรับแทงแล้ว', dealerNoBet: 'เจ้ามือไม่ต้องแทง', alreadyBet: 'คุณแทงไปแล้ว', badBet: 'เลือกจำนวนชิปที่มีให้',
     waitBets: 'รอทุกคนแทงก่อน', dealerLast: 'เจ้ามือตัดสินใจหลังทุกคน', alreadyDecided: 'คุณเลือกไปแล้ว',
