@@ -3,7 +3,12 @@
 Play card and party games with friends in the browser. Kahoot-style: the host creates a room,
 shares the 6-digit code or link, and friends join. No accounts, no server to pay for.
 
-**Games:** Dummy (ดัมมี่), 2–4 players, ดัมมี่ทุย rules, with Easy / Medium / Hard bots.
+**Games:**
+- Dummy (ดัมมี่), 2–4 players, ดัมมี่ทุย rules, with Easy / Medium / Hard bots.
+- Slave (ไพ่สลาฟ), 3–8 players, common Thai rules (2 high, ♣<♦<♥<♠, 3♣ starts, King/Queen/Vice-slave/Slave,
+  card exchange), house-rule options in the lobby, turn timer, Easy / Medium / Hard bots.
+
+Emoji reactions (👏😂😱…) float over the sender's seat in games that show the reaction bar.
 
 Thai and English: switch with the ไทย / EN button (js/i18n.js).
 
@@ -34,6 +39,8 @@ Add `?local=1` to test in several tabs of one browser without internet
 npm test                       # Dummy rules engine
 node tests/e2e-local.mjs       # 3 players in tabs (needs Playwright and the server above)
 node tests/e2e-bots.mjs        # host vs bots
+node tests/e2e-slave.mjs       # Slave: 2 tabs + 2 bots, 3 rounds with card exchange
+node tests/e2e-slave-timer.mjs # Slave: turn timer auto-play and host reload
 ```
 
 ## Adding a game
@@ -42,3 +49,7 @@ node tests/e2e-bots.mjs        # host vs bots
    (throw an Error with `userError = true` for illegal moves), `view(state, playerId)`, `nextRound(state)`.
 2. `games/<id>/ui.js`: export `mount(element, ctx)` returning `{ update(view, room, info) }`.
 3. Register it in `games/index.js`.
+4. Optional: `games/<id>/bot.js` (`LEVELS`, `botAction`, `fallbackAction`, optional `delay`).
+   Engine extras the host understands: `OPTIONS` (+ `DEFAULT_OPTIONS`) shows a house-rules panel in the lobby;
+   `pendingPlayers(state)` lists everyone the game waits on (simultaneous phases); `state.deadline`
+   (ms timestamp) makes the host play `fallbackAction` for anyone still pending when it passes.

@@ -35,6 +35,7 @@ const D = {
     codeTaken: 'That code was taken, making a new room…', cantOpen: 'Could not open the room online: {e}', cantOpen2: 'Could not open the room. Check your internet and reload.',
     joinText: 'Room code {c}', joinTitle: 'Join my game', music: 'Music', sfx: 'Sound effects', language: 'ภาษาไทย',
     lvl_easy: 'Easy', lvl_medium: 'Medium', lvl_hard: 'Hard',
+    houseRules: '⚙️ House rules', optOn: 'On', optOff: 'Off', standardRules: 'standard rules (tap to see)',
     dummyDesc: 'Thai rummy for 2–4 players, ดัมมี่ทุย rules. Collect, meld, lay off and knock.',
     // host errors
     onlyHost: 'Only the host can do that', finishFirst: 'Finish the game first', notJoined: 'Not joined yet',
@@ -97,6 +98,7 @@ const D = {
     codeTaken: 'รหัสนี้ถูกใช้แล้ว กำลังสร้างห้องใหม่…', cantOpen: 'เปิดห้องออนไลน์ไม่ได้: {e}', cantOpen2: 'เปิดห้องไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดใหม่',
     joinText: 'รหัสห้อง {c}', joinTitle: 'มาเล่นด้วยกัน', music: 'เพลง', sfx: 'เสียงเอฟเฟกต์', language: 'English',
     lvl_easy: 'ง่าย', lvl_medium: 'กลาง', lvl_hard: 'ยาก',
+    houseRules: '⚙️ กติกาบ้าน', optOn: 'เปิด', optOff: 'ปิด', standardRules: 'กติกามาตรฐาน (แตะเพื่อดู)',
     dummyDesc: 'ไพ่ดัมมี่ 2–4 คน กติกาแบบดัมมี่ทุย เก็บ ลง ฝาก น็อค',
     onlyHost: 'เฉพาะเจ้าของห้องเท่านั้น', finishFirst: 'จบเกมก่อน', notJoined: 'ยังไม่ได้เข้าห้อง',
     noRenameInGame: 'เปลี่ยนชื่อระหว่างเกมไม่ได้', tooMany: '{g} เล่นได้สูงสุด {n} คน', tooFew: '{g} ต้องมีอย่างน้อย {n} คน',
@@ -137,6 +139,11 @@ const D = {
     b_feedLayoff: 'ทิ้งมี่ ({c} ฝากได้)', b_feedHead: 'ทิ้งปี้หัว', b_fullDiscard: 'ทิ้งเต็ม ({c})',
   },
 };
+
+// Games keep their own strings in their folder and register them here.
+export function addStrings(dict) {
+  for (const l of Object.keys(dict)) Object.assign(D[l] ??= {}, dict[l]);
+}
 
 export function t(key, vars = {}) {
   let s = D[lang][key] ?? D.en[key] ?? key;
