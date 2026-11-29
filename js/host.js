@@ -123,6 +123,16 @@ export class Host {
     }
   }
 
+  // "Ann" -> "Ann 2" if someone else in the room already uses that name
+  uniqueName(name, pid) {
+    const taken = new Set(this.players.filter((x) => x.pid !== pid).map((x) => x.name.toLowerCase()));
+    if (!taken.has(name.toLowerCase())) return name;
+    for (let i = 2; ; i++) {
+      const n = `${name.slice(0, 13)} ${i}`;
+      if (!taken.has(n.toLowerCase())) return n;
+    }
+  }
+
   _handle(connId, msg) {
     const err = (key, args = {}) => { const e = new Error(key); e.key = key; e.args = args; e.userError = true; throw e; };
     if (msg.t === 'hello') {
@@ -135,10 +145,10 @@ export class Host {
       }
       if (!p) {
         const seatedCount = this.players.filter((x) => x.seated).length;
-        p = { pid: msg.pid, name, seated: this.status === 'lobby' && seatedCount < this.game.maxPlayers };
+        p = { pid: msg.pid, name: this.uniqueName(name, msg.pid), seated: this.status === 'lobby' && seatedCount < this.game.maxPlayers };
         this.players.push(p);
       } else if (!p.seated || this.status === 'lobby') {
-        p.name = name;
+        p.name = this.uniqueName(name, p.pid);
       }
       p.connected = true;
       this.conns.set(connId, p.pid);
@@ -152,7 +162,7 @@ export class Host {
       case 'rename': {
         const p = this.players.find((x) => x.pid === pid);
         if (this.status === 'playing' && p.seated) err('noRenameInGame');
-        p.name = String(msg.name || '').trim().slice(0, 16) || p.name;
+        p.name = this.uniqueName(String(msg.name || '').trim().slice(0, 16) || p.name, p.pid);
         break;
       }
       case 'seat': { // host toggles who plays vs watches (lobby only)

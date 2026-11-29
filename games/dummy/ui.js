@@ -120,7 +120,10 @@ export function mount(el, ctx) {
     if (kind === 'layoff') a = { type: 'layoff', card: cards[0], meldId: selMeld };
     if (kind === 'discard') a = { type: 'discard', card: cards[0] };
     if (!a) return;
+    // clear the selection on screen straight away, so a rejected move never
+    // leaves cards looking selected
     sel.clear(); selDiscard = null; selMeld = null; selPile.clear();
+    draw();
     ctx.act(a);
   }
 
