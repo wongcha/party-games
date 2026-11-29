@@ -3,6 +3,9 @@
 import * as dummyEngine from './dummy/engine.js';
 import * as dummyUi from './dummy/ui.js';
 import * as dummyBot from './dummy/bot.js';
+import * as slaveEngine from './slave/engine.js';
+import * as slaveUi from './slave/ui.js';
+import * as slaveBot from './slave/bot.js';
 
 export const GAMES = {
   dummy: {
@@ -11,5 +14,12 @@ export const GAMES = {
     engine: dummyEngine,
     ui: dummyUi,
     bot: dummyBot, // optional: botAction(state, pid, level), fallbackAction(state, pid), LEVELS
+  },
+  slave: {
+    ...slaveEngine.meta,
+    description: 'Thai climbing game for 3–8 (ไพ่สลาฟ). Beat the table, go out first to be King; last is the Slave.',
+    engine: slaveEngine, // also exports OPTIONS (lobby house rules) and pendingPlayers (exchange phase)
+    ui: slaveUi,
+    bot: slaveBot,
   },
 };

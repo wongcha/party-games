@@ -109,6 +109,23 @@ const effects = {
     [72, 76, 79].forEach((n) => tone(N(n), { at: 0.55, dur: 0.9, type: 'triangle', vol: 0.14 }));
     for (let i = 0; i < 8; i++) tone(N(96 + (i % 4) * 2), { at: 0.6 + i * 0.05, dur: 0.1, vol: 0.05 });
   },
+  // shedding games (Slave)
+  play: (n = 1) => { noise({ dur: 0.06, freq: 1600, vol: 0.4 }); tone(N(60 + n * 4), { dur: 0.1, type: 'triangle', vol: 0.16, slide: -40 }); },
+  slam: () => { noise({ dur: 0.18, freq: 400, vol: 0.5, q: 0.4, type: 'lowpass' }); tone(N(48), { dur: 0.3, type: 'square', vol: 0.12, slide: -40 }); [79, 84].forEach((n, i) => tone(N(n), { at: 0.08 + i * 0.06, dur: 0.2, type: 'triangle', vol: 0.12 })); },
+  pass: () => { tone(N(67), { dur: 0.12, type: 'sine', vol: 0.08, slide: -120 }); },
+  sweep: () => { noise({ dur: 0.35, freq: 1200, vol: 0.18, q: 0.4 }); tone(N(76), { at: 0.15, dur: 0.15, type: 'triangle', vol: 0.08 }); },
+  tick: () => tone(1500, { dur: 0.04, type: 'square', vol: 0.05 }),
+  pop: () => tone(N(84), { dur: 0.08, type: 'sine', vol: 0.1, slide: 300 }),
+  finish: () => [72, 76, 79, 84, 88].forEach((n, i) => tone(N(n), { at: i * 0.06, dur: 0.3, type: 'triangle', vol: 0.14 })),
+  revolution: () => {
+    noise({ dur: 0.5, freq: 300, vol: 0.4, q: 0.3, type: 'lowpass' });
+    [84, 79, 76, 72, 67, 64, 60].forEach((n, i) => tone(N(n), { at: 0.1 + i * 0.05, dur: 0.2, type: 'sawtooth', vol: 0.05 }));
+    [60, 64, 67].forEach((n) => tone(N(n), { at: 0.5, dur: 0.6, type: 'square', vol: 0.06 }));
+  },
+  fanfare: () => {
+    [[67, 0], [72, 0.15], [76, 0.3], [79, 0.45], [76, 0.65], [79, 0.8]].forEach(([n, at]) => tone(N(n), { at, dur: 0.25, type: 'square', vol: 0.07 }));
+    [72, 76, 79, 84].forEach((n) => tone(N(n), { at: 0.95, dur: 1.1, type: 'triangle', vol: 0.12 }));
+  },
   lose: () => [67, 63, 60].forEach((n, i) => tone(N(n), { at: i * 0.18, dur: 0.3, type: 'triangle', vol: 0.12 })),
 };
 

@@ -66,7 +66,7 @@ function renderHome() {
       <div class="games">
         ${Object.values(GAMES).map((g, i) => `
           <button class="game-card pop" style="--d:${i}" data-game="${g.id}">
-            <span class="game-art">🃏</span>
+            <span class="game-art">${g.art ?? '🃏'}</span>
             <span class="game-info">
               <strong>${esc(g.name)}</strong>
               <span>${esc(gameDesc(g))}</span>
@@ -131,9 +131,31 @@ let isHost = false;
 
 function onServer(msg) {
   if (msg.t === 'state') { lastRoom = msg.room; lastView = msg.view; render(); }
-  else if (msg.t === 'error') toast(msg.key ? t(msg.key, Object.fromEntries(Object.entries(msg.args ?? {}).map(([k, v]) => [k, k === 'c' ? cardName(v) : v]))) : msg.msg);
+  else if (msg.t === 'error') toast(msg.key ? t(msg.key, Object.fromEntries(Object.entries(msg.args ?? {}).map(([k, v]) => [k, k === 'c' ? cardName(v) : typeof v === 'string' && v[0] === '@' ? t(v.slice(1)) : v]))) : msg.msg);
   else if (msg.t === 'adopt') { pid = msg.pid; store.setItem('pg-pid', pid); }
+  else if (msg.t === 'emote') showEmote(msg.pid, msg.e);
   else if (msg.t === 'kicked') { connStatus = 'kicked'; render(); }
+}
+
+// Floating emoji reaction from any player, over their seat if the game screen marks it.
+function showEmote(from, e) {
+  const p = lastRoom?.players.find((x) => x.pid === from);
+  if (!p) return;
+  const seat = document.querySelector(`[data-seat-of="${CSS.escape(from)}"]`);
+  const box = document.createElement('div');
+  box.className = 'emote';
+  box.innerHTML = `<span class="emo">${esc(e)}</span>${seat ? '' : `<small>${esc(p.name)}</small>`}`;
+  if (seat) {
+    const r = seat.getBoundingClientRect();
+    box.style.left = r.left + r.width / 2 + 'px';
+    box.style.top = r.top + window.scrollY + 'px';
+  } else {
+    box.style.left = 20 + Math.random() * 60 + 'vw';
+    box.style.top = window.scrollY + window.innerHeight * 0.6 + 'px';
+  }
+  document.body.appendChild(box);
+  sfx.pop?.();
+  setTimeout(() => box.remove(), 1800);
 }
 
 function statusBar() {
@@ -155,6 +177,7 @@ function render() {
     const el = $('#game');
     gameUi = { gameId: lastRoom.gameId, el, ...game.ui.mount(el, {
       act: (action) => send({ t: 'action', action }),
+      emote: (e) => send({ t: 'emote', e }),
       host: (type) => send({ t: type }),
       toast,
       sfx,
@@ -164,6 +187,25 @@ function render() {
   gameUi.update(lastView, lastRoom, { pid, isHost: lastRoom.hostPid === pid });
 }
 
+// House-rule options from the game's engine.OPTIONS. The host picks; everyone sees them.
+const optValue = (o, v) => t(`${o.key}_${v}`) !== `${o.key}_${v}` ? t(`${o.key}_${v}`) : typeof v === 'boolean' ? t(v ? 'optOn' : 'optOff') : String(v);
+function optionsPanel(game, values, amHost) {
+  const spec = game.engine.OPTIONS;
+  if (!spec || !values) return '';
+  const changed = spec.filter((o) => values[o.key] !== game.engine.DEFAULT_OPTIONS[o.key]);
+  const summary = changed.length ? changed.map((o) => `${t(o.label)}: ${optValue(o, values[o.key])}`).join(' · ') : t('standardRules');
+  const rows = spec.map((o) => {
+    const v = values[o.key];
+    const changed = v !== game.engine.DEFAULT_OPTIONS[o.key];
+    return amHost
+      ? `<label class="opt ${changed ? 'changed' : ''}"><span>${t(o.label)}</span>
+          <select data-opt="${o.key}">${o.choices.map((c, i) => `<option value="${i}" ${c === v ? 'selected' : ''}>${esc(optValue(o, c))}</option>`).join('')}</select></label>`
+      : `<div class="opt ${changed ? 'changed' : ''}"><span>${t(o.label)}</span><b>${esc(optValue(o, v))}</b></div>`;
+  }).join('');
+  return `<details class="panel opts" ${optsOpen ? 'open' : ''}><summary><b>${t('houseRules')}</b> <span class="opt-sum">${esc(summary)}</span></summary><div class="opt-list">${rows}</div></details>`;
+}
+
+let optsOpen = false;
 let lastLobbyCount = 0;
 function renderLobby() {
   const r = lastRoom;
@@ -210,6 +252,7 @@ function renderLobby() {
           </div>` : ''}
         <div class="row rename"><input id="rename" maxlength="16" value="${esc(r.players.find((p) => p.pid === pid)?.name ?? getName())}"><button id="renameBtn" class="btn small">${t('rename')}</button></div>
       </div>
+      ${optionsPanel(game, r.options, amHost)}
       ${amHost
         ? `<button id="start" class="btn primary big ${seated.length >= game.minPlayers ? 'pulse' : ''}" ${seated.length < game.minPlayers ? 'disabled' : ''}>${t('start', { g: esc(game.name) })}</button>
            ${seated.length < game.minPlayers ? `<p class="muted center">${t('needMore', { n: game.minPlayers })}</p>` : ''}
@@ -221,6 +264,14 @@ function renderLobby() {
     try { await navigator.clipboard.writeText(link); toast(t('linkCopied'), 'ok'); } catch { prompt(t('copyThis'), link); }
   };
   if ($('#share')) $('#share').onclick = () => navigator.share({ title: t('joinTitle'), text: t('joinText', { c: r.code }), url: link }).catch(() => {});
+  const det = app.querySelector('details.opts');
+  if (det) det.querySelector('summary').onclick = () => { optsOpen = !det.open; }; // runs before the toggle
+  app.querySelectorAll('[data-opt]').forEach((sel) => {
+    sel.onchange = () => {
+      const spec = game.engine.OPTIONS.find((o) => o.key === sel.dataset.opt);
+      send({ t: 'setOption', key: spec.key, value: spec.choices[+sel.value] });
+    };
+  });
   if ($('#gamePick')) $('#gamePick').onchange = (e) => send({ t: 'game', gameId: e.target.value });
   if ($('#start')) $('#start').onclick = () => send({ t: 'start' });
   app.querySelectorAll('[data-seat]').forEach((b) => { b.onclick = () => send({ t: 'seat', pid: b.dataset.seat }); });

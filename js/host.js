@@ -32,6 +32,9 @@ export class Host {
     this.secrets = saved?.secrets ?? {}; // pid -> private secret (never broadcast)
     this.players.forEach((p) => { p.connected = !!p.bot; });
     this.botTimer = null;
+    this.deadlineTimer = null;
+    this.options = saved?.options ?? {}; // gameId -> {key: value} chosen in the lobby
+    this.emoteAt = {}; // pid -> last emote time
     this.transport = null;
     this.localListener = null; // (msg) => void  for the host's own UI
   }
@@ -44,7 +47,7 @@ export class Host {
     try {
       store.setItem(SAVE_KEY(this.code), JSON.stringify({
         savedAt: Date.now(), players: this.players.map(({ pid, name, seated, bot }) => ({ pid, name, seated, bot })),
-        gameId: this.gameId, status: this.status, state: this.state, secrets: this.secrets,
+        gameId: this.gameId, status: this.status, state: this.state, secrets: this.secrets, options: this.options,
       }));
     } catch {}
   }
@@ -56,7 +59,17 @@ export class Host {
       gameId: this.gameId,
       status: this.status,
       players: this.players.map(({ pid, name, connected, seated, bot }) => ({ pid, name, connected, seated, bot })),
+      options: this.gameOptions(),
     };
+  }
+
+  // The current game's lobby options: defaults overridden by the host's choices.
+  gameOptions() {
+    const eng = this.game.engine;
+    if (!eng.OPTIONS) return null;
+    const out = {};
+    for (const o of eng.OPTIONS) out[o.key] = this.options[this.gameId]?.[o.key] ?? eng.DEFAULT_OPTIONS[o.key];
+    return out;
   }
 
   sendTo(connId, msg) {
@@ -80,28 +93,58 @@ export class Host {
     this.tickBots();
   }
 
-  // If it's a bot's turn, make its next move after a short pause so people can follow.
+  // Who the game is waiting on: engine.pendingPlayers (simultaneous phases) or the current player.
+  pending() {
+    const eng = this.game.engine;
+    if (!this.state) return [];
+    if (eng.pendingPlayers) return eng.pendingPlayers(this.state);
+    const p = eng.currentPlayer(this.state);
+    return p ? [p] : [];
+  }
+
+  // Apply `pick(copy)` for pid on a copy of the state; fall back to the bot's safe move if rejected.
+  autoAct(pid, pick) {
+    const game = this.game;
+    let copy = structuredClone(this.state);
+    try {
+      game.engine.act(copy, pid, pick(copy));
+    } catch (e) {
+      if (!e.userError) console.error(e);
+      copy = structuredClone(this.state);
+      game.engine.act(copy, pid, game.bot.fallbackAction(copy, pid));
+    }
+    this.state = copy;
+  }
+
+  // If a bot is up, make its next move after a short pause so people can follow.
+  // If the game has a turn deadline (state.deadline), play the safe move for anyone who runs out of time.
   tickBots() {
     clearTimeout(this.botTimer);
+    clearTimeout(this.deadlineTimer);
     const game = this.game;
     if (this.status !== 'playing' || !this.state || !game.bot) return;
-    const turn = game.engine.currentPlayer(this.state);
-    const bot = this.players.find((p) => p.pid === turn && p.bot);
-    if (!bot) return;
-    const delay = this.state.phase === 'draw' ? 900 : 1100;
-    this.botTimer = setTimeout(() => {
-      if (game.engine.currentPlayer(this.state) !== bot.pid) return;
-      let copy = structuredClone(this.state);
-      try {
-        game.engine.act(copy, bot.pid, game.bot.botAction(copy, bot.pid, bot.bot));
-      } catch (e) {
-        if (!e.userError) console.error(e);
-        copy = structuredClone(this.state);
-        game.engine.act(copy, bot.pid, game.bot.fallbackAction(copy, bot.pid));
-      }
-      this.state = copy;
-      this.broadcast();
-    }, delay * (0.8 + Math.random() * 0.5));
+    const pending = this.pending();
+    const bot = this.players.find((p) => p.bot && pending.includes(p.pid));
+    if (bot) {
+      const delay = game.bot.delay?.(this.state, bot.pid) ?? (this.state.phase === 'draw' ? 900 : 1100);
+      this.botTimer = setTimeout(() => {
+        if (!this.pending().includes(bot.pid)) return;
+        this.autoAct(bot.pid, (copy) => game.bot.botAction(copy, bot.pid, bot.bot));
+        this.broadcast();
+      }, delay * (0.8 + Math.random() * 0.5));
+    }
+    const dl = this.state.deadline;
+    if (dl && pending.some((pid) => !this.players.find((p) => p.pid === pid)?.bot)) {
+      this.deadlineTimer = setTimeout(() => {
+        if (this.state?.deadline !== dl) return;
+        for (const pid of this.pending()) {
+          if (this.players.find((p) => p.pid === pid)?.bot) continue;
+          this.autoAct(pid, (copy) => game.bot.fallbackAction(copy, pid));
+          if (this.state.deadline !== dl) break;
+        }
+        this.broadcast();
+      }, Math.max(0, dl - Date.now()) + 300);
+    }
   }
 
   leave(connId) {
@@ -208,12 +251,31 @@ export class Host {
         this.gameId = msg.gameId;
         break;
       }
+      case 'setOption': {
+        if (!isHost) err('onlyHost');
+        if (this.status !== 'lobby') err('finishFirst');
+        const spec = this.game.engine.OPTIONS?.find((o) => o.key === msg.key);
+        if (!spec || !spec.choices.includes(msg.value)) err('unknown');
+        (this.options[this.gameId] ??= {})[msg.key] = msg.value;
+        break;
+      }
+      case 'emote': { // emoji reaction: sent to everyone, not stored
+        const EMOJI = ['👏', '😂', '😱', '🔥', '😭', '👑', '🙏', '😈'];
+        if (!EMOJI.includes(msg.e)) err('unknown');
+        const now = Date.now();
+        if (now - (this.emoteAt[pid] ?? 0) < 700) return;
+        this.emoteAt[pid] = now;
+        const out = { t: 'emote', pid, e: msg.e };
+        this.sendTo('local', out);
+        for (const c of this.conns.keys()) if (c !== 'local') this.sendTo(c, out);
+        return;
+      }
       case 'start': {
         if (!isHost) err('onlyHost');
         const seated = this.players.filter((x) => x.seated);
         if (seated.length < this.game.minPlayers) err('tooFew', { g: this.game.name, n: this.game.minPlayers });
         if (seated.length > this.game.maxPlayers) err('tooMany', { g: this.game.name, n: this.game.maxPlayers });
-        this.state = this.game.engine.setup(seated.map((p) => ({ id: p.pid, name: p.name })), msg.options ?? {});
+        this.state = this.game.engine.setup(seated.map((p) => ({ id: p.pid, name: p.name })), { ...(this.gameOptions() ?? {}), ...(msg.options ?? {}) });
         this.status = 'playing';
         break;
       }
