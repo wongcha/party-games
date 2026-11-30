@@ -14,6 +14,10 @@ shares the 6-digit code or link, and friends join. No accounts, no server to pay
 - Cheat (ไพ่โกหก), 3–8 players, bluffing: play 1–4 cards face down and claim a rank, anyone can call
   "Cheat!" and the reveal decides who picks up the pile. Options: rank order (up / up-same-down / leader picks),
   call timer, jokers, discard fours. Easy / Medium / Hard bots that bluff and call.
+- Day & Night (กลางวัน-กลางคืน), 2–10 players, an original colour-matching shedding game with two-sided cards:
+  match colour or symbol, and play an Eclipse to flip every hand and pile to the harsher Night side (+5 Storm,
+  Howl, Supernova). You see the other side of everyone else's cards. Shout "Last star!" on your last card or get
+  caught. Options: hand size, draw until playable, stacking, penalty, start on Night. Easy / Medium / Hard bots.
 
 Emoji reactions (👏😂😱…) float over the sender's seat in games that show the reaction bar.
 
@@ -51,6 +55,7 @@ node tests/e2e-slave-timer.mjs # Slave: turn timer auto-play and host reload
 node tests/e2e-pokdeng.mjs     # Pok Deng: 2 tabs + bots, several rounds, timer and host reload
 node tests/e2e-draw.mjs        # Draw & Guess: 3 tabs, live strokes, guesses, full game
 node tests/e2e-cheat.mjs       # Cheat: 2 tabs + 2 bots, calls, reveals, a full round
+node tests/e2e-daynight.mjs    # Day & Night: 2 tabs + 2 bots, wilds, Eclipse, Last star, full round + rematch
 ```
 
 ## Adding a game
