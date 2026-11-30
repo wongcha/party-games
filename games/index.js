@@ -14,6 +14,9 @@ import * as drawUi from './draw/ui.js';
 import * as cheatEngine from './cheat/engine.js';
 import * as cheatUi from './cheat/ui.js';
 import * as cheatBot from './cheat/bot.js';
+import * as daynightEngine from './daynight/engine.js';
+import * as daynightUi from './daynight/ui.js';
+import * as daynightBot from './daynight/bot.js';
 
 export const GAMES = {
   dummy: {
@@ -49,5 +52,12 @@ export const GAMES = {
     engine: cheatEngine,
     ui: cheatUi,
     bot: cheatBot,
+  },
+  daynight: {
+    ...daynightEngine.meta,
+    description: 'Colour-matching card game for 2–10 with two-sided cards. An Eclipse flips the whole table to the wild Night side.',
+    engine: daynightEngine,
+    ui: daynightUi,
+    bot: daynightBot,
   },
 };
