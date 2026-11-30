@@ -17,6 +17,9 @@ import * as cheatBot from './cheat/bot.js';
 import * as daynightEngine from './daynight/engine.js';
 import * as daynightUi from './daynight/ui.js';
 import * as daynightBot from './daynight/bot.js';
+import * as plotEngine from './plot/engine.js';
+import * as plotUi from './plot/ui.js';
+import * as plotBot from './plot/bot.js';
 
 export const GAMES = {
   dummy: {
@@ -59,5 +62,12 @@ export const GAMES = {
     engine: daynightEngine,
     ui: daynightUi,
     bot: daynightBot,
+  },
+  plot: {
+    ...plotEngine.meta,
+    description: 'Hidden-role bluffing for 3–8 (ชิงบัลลังก์). Claim any role at court, rob, curse and revolt; challenge the liars.',
+    engine: plotEngine,
+    ui: plotUi,
+    bot: plotBot,
   },
 };

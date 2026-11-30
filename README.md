@@ -18,6 +18,10 @@ shares the 6-digit code or link, and friends join. No accounts, no server to pay
   match colour or symbol, and play an Eclipse to flip every hand and pile to the harsher Night side (+5 Storm,
   Howl, Supernova). You see the other side of everyone else's cards. Shout "Last star!" on your last card or get
   caught. Options: hand size, draw until playable, stacking, penalty, start on Night. Easy / Medium / Hard bots.
+- Palace Plot (ชิงบัลลังก์), 3–8 players, an original hidden-role bluffing game set at an old Siamese court.
+  Two secret allies each (Merchant, Guard, Bandit, Shaman, Monk), cowrie shells 🐚, claim any role, challenge
+  and block, lose both allies and you are exiled (ghosts bet on the winner). Options: challenge timer, turn timer,
+  starting shells, ghost bets. Easy / Medium / Hard bots that bluff, block and challenge.
 
 Emoji reactions (👏😂😱…) float over the sender's seat in games that show the reaction bar.
 
@@ -56,6 +60,7 @@ node tests/e2e-pokdeng.mjs     # Pok Deng: 2 tabs + bots, several rounds, timer 
 node tests/e2e-draw.mjs        # Draw & Guess: 3 tabs, live strokes, guesses, full game
 node tests/e2e-cheat.mjs       # Cheat: 2 tabs + 2 bots, calls, reveals, a full round
 node tests/e2e-daynight.mjs    # Day & Night: 2 tabs + 2 bots, wilds, Eclipse, Last star, full round + rematch
+node tests/e2e-plot.mjs        # Palace Plot: 2 tabs + 2 bots, actions, challenges, blocks, a full round
 ```
 
 ## Adding a game
