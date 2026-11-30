@@ -133,6 +133,11 @@ const effects = {
   flip: () => { noise({ dur: 0.05, freq: 3000, vol: 0.3 }); tone(N(79), { dur: 0.06, type: 'triangle', vol: 0.06 }); },
   liar: () => { noise({ dur: 0.25, freq: 300, vol: 0.5, q: 0.4, type: 'lowpass' }); tone(110, { dur: 0.6, type: 'sawtooth', vol: 0.12 }); tone(116, { dur: 0.6, type: 'sawtooth', vol: 0.1 }); [62, 61, 60, 55].forEach((n, i) => tone(N(n), { at: 0.65 + i * 0.25, dur: i === 3 ? 0.6 : 0.22, type: 'triangle', vol: 0.12, slide: i === 3 ? -40 : 0 })); },
   truth: () => { [76, 79, 84, 88].forEach((n, i) => tone(N(n), { at: i * 0.06, dur: 0.35, type: 'triangle', vol: 0.14 })); tone(N(96), { at: 0.3, dur: 0.6, vol: 0.06 }); },
+  // hidden-role games (Palace Plot)
+  coins: (n = 1) => { for (let i = 0; i < Math.min(n, 5); i++) tone(N(88 + (i % 3) * 3), { at: i * 0.07, dur: 0.12, type: 'triangle', vol: 0.1 }); },
+  shield: () => { noise({ dur: 0.12, freq: 2600, vol: 0.3, q: 2 }); tone(N(64), { dur: 0.35, type: 'square', vol: 0.06 }); tone(N(71), { at: 0.05, dur: 0.4, type: 'triangle', vol: 0.12 }); },
+  curse: () => { [64, 63, 59, 58].forEach((n, i) => tone(N(n), { at: i * 0.12, dur: 0.3, type: 'sawtooth', vol: 0.05, slide: -20 })); noise({ at: 0.1, dur: 0.5, freq: 500, vol: 0.18, q: 0.5, type: 'lowpass' }); },
+  exile: () => { tone(N(72), { dur: 0.9, type: 'sine', vol: 0.12, slide: -300 }); noise({ dur: 0.6, freq: 700, vol: 0.15, q: 0.3, type: 'lowpass' }); },
   lose: () => [67, 63, 60].forEach((n, i) => tone(N(n), { at: i * 0.18, dur: 0.3, type: 'triangle', vol: 0.12 })),
 };
 

@@ -14,6 +14,10 @@ shares the 6-digit code or link, and friends join. No accounts, no server to pay
 - Cheat (ไพ่โกหก), 3–8 players, bluffing: play 1–4 cards face down and claim a rank, anyone can call
   "Cheat!" and the reveal decides who picks up the pile. Options: rank order (up / up-same-down / leader picks),
   call timer, jokers, discard fours. Easy / Medium / Hard bots that bluff and call.
+- Palace Plot (ชิงบัลลังก์), 3–8 players, an original hidden-role bluffing game set at an old Siamese court.
+  Two secret allies each (Merchant, Guard, Bandit, Shaman, Monk), cowrie shells 🐚, claim any role, challenge
+  and block, lose both allies and you are exiled (ghosts bet on the winner). Options: challenge timer, turn timer,
+  starting shells, ghost bets. Easy / Medium / Hard bots that bluff, block and challenge.
 
 Emoji reactions (👏😂😱…) float over the sender's seat in games that show the reaction bar.
 
@@ -51,6 +55,7 @@ node tests/e2e-slave-timer.mjs # Slave: turn timer auto-play and host reload
 node tests/e2e-pokdeng.mjs     # Pok Deng: 2 tabs + bots, several rounds, timer and host reload
 node tests/e2e-draw.mjs        # Draw & Guess: 3 tabs, live strokes, guesses, full game
 node tests/e2e-cheat.mjs       # Cheat: 2 tabs + 2 bots, calls, reveals, a full round
+node tests/e2e-plot.mjs        # Palace Plot: 2 tabs + 2 bots, actions, challenges, blocks, a full round
 ```
 
 ## Adding a game

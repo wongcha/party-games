@@ -14,6 +14,9 @@ import * as drawUi from './draw/ui.js';
 import * as cheatEngine from './cheat/engine.js';
 import * as cheatUi from './cheat/ui.js';
 import * as cheatBot from './cheat/bot.js';
+import * as plotEngine from './plot/engine.js';
+import * as plotUi from './plot/ui.js';
+import * as plotBot from './plot/bot.js';
 
 export const GAMES = {
   dummy: {
@@ -49,5 +52,12 @@ export const GAMES = {
     engine: cheatEngine,
     ui: cheatUi,
     bot: cheatBot,
+  },
+  plot: {
+    ...plotEngine.meta,
+    description: 'Hidden-role bluffing for 3–8 (ชิงบัลลังก์). Claim any role at court, rob, curse and revolt; challenge the liars.',
+    engine: plotEngine,
+    ui: plotUi,
+    bot: plotBot,
   },
 };
